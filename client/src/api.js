@@ -1,7 +1,12 @@
 // Thin client for the SnackScout Express API.
 // The API answers with Supabase column names (product_id, submitted_at, ...);
 // the map helpers below convert rows into the shapes the UI already uses.
-const BASE = '/api'
+//
+// Local dev talks to the API through the Vite proxy at /api. Deployed builds
+// (Amplify) set VITE_API_URL to the API Gateway origin instead.
+const BASE = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL.replace(/\/+$/, '')}/api`
+  : '/api'
 
 async function request(path, options) {
   const response = await fetch(`${BASE}${path}`, options)

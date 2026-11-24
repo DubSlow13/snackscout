@@ -1,0 +1,48 @@
+# SnackScout API — AWS Lambda deployment via Serverless Framework.
+#
+# Deploy:
+#   cd api
+#   npm install -g serverless   (once)
+#   cp .env.example .env        (fill in real values; .env is gitignored)
+#   serverless deploy
+#
+# The framework reads ${env:VAR} below from your shell or api/.env.
+# SUPABASE_SERVICE_ROLE_KEY stays server-side; it is baked into the Lambda
+# environment, never shipped to the browser.
+
+service: snackscout-api
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  httpApi:
+    cors: true
+  environment:
+    SUPABASE_URL: ${env:SUPABASE_URL}
+    SUPABASE_SERVICE_ROLE_KEY: ${env:SUPABASE_SERVICE_ROLE_KEY}
+    # Comma-separated allowlist, e.g. your Amplify URL. Empty = allow any
+    # origin (fine for the class demo; tighten before real users).
+    ALLOWED_ORIGINS: ${env:ALLOWED_ORIGINS, ''}
+
+functions:
+  api:
+    handler: index.handler
+    events:
+      - httpApi:
+          path: /api/{proxy+}
+          method: ANY
+      - httpApi:
+          path: /api
+          method: ANY
+
+package:
+  patterns:
+    - '!node_modules/.package-lock.json'
+    - '!.env'
+    - '!.env.*'
+    - '!README.md'
+    - '!openapi.yaml'
+    - '!serverless.yml'

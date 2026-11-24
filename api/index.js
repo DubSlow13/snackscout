@@ -1,10 +1,44 @@
 import express from 'express'
+import cors from 'cors'
+import serverless from 'serverless-http'
 import { createClient } from '@supabase/supabase-js'
 
 const app = express()
 const PORT = process.env.PORT || 3001
 
-app.use(express.json())
+// CORS: when ALLOWED_ORIGINS is set (comma-separated list) only those
+// origins may call the API. Otherwise reflect any origin, which keeps the
+// prototype usable from localhost, Codespaces, and the Amplify domain.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean)
+
+app.use(cors({ origin: ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS : true }))
+app.use(express.json({ limit: '16kb' }))
+
+// Simple fixed-window rate limit for the public write endpoint. The demo
+// account picker is not real authentication, so this is the guardrail that
+// keeps a public API from being flooded with reports. Per-process state is
+// acceptable for a class prototype (one Lambda container or one local node).
+const REPORT_LIMIT = 20
+const REPORT_WINDOW_MS = 15 * 60 * 1000
+const reportBuckets = new Map()
+
+function limitReports(req, res, next) {
+  const now = Date.now()
+  const bucket = reportBuckets.get(req.ip) || { count: 0, resetAt: now + REPORT_WINDOW_MS }
+  if (now > bucket.resetAt) {
+    bucket.count = 0
+    bucket.resetAt = now + REPORT_WINDOW_MS
+  }
+  if (bucket.count >= REPORT_LIMIT) {
+    return res.status(429).json({ error: 'Too many report submissions. Please try again later.' })
+  }
+  bucket.count += 1
+  reportBuckets.set(req.ip, bucket)
+  next()
+}
 
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -137,7 +171,7 @@ app.get('/api/reports', requireDb, async (req, res) => {
 })
 
 // POST /api/reports - submit a community price/availability report
-app.post('/api/reports', requireDb, async (req, res) => {
+app.post('/api/reports', limitReports, requireDb, async (req, res) => {
   const { product_id, store_id, user_id, price, availability_status, description, photo_url } = req.body ?? {}
 
   for (const [name, value] of Object.entries({ product_id, store_id, user_id })) {
@@ -192,6 +226,12 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Not found' })
 })
 
-app.listen(PORT, () => {
-  console.log(`SnackScout API listening on http://localhost:${PORT}`)
-})
+// Lambda sets AWS_* env vars; locally we keep listening on PORT.
+const runningInLambda = !!(process.env.LAMBDA_TASK_ROOT || process.env.AWS_LAMBDA_FUNCTION_NAME)
+if (!runningInLambda) {
+  app.listen(PORT, () => {
+    console.log(`SnackScout API listening on http://localhost:${PORT}`)
+  })
+}
+
+export const handler = serverless(app)

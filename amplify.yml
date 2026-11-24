@@ -1,0 +1,29 @@
+# AWS Amplify build spec — the frontend lives in client/ (monorepo appRoot).
+#
+# Amplify console setup:
+#   1. Host web app → GitHub → DubSlow13/snackscout → branch main
+#   2. Build settings → point appRoot at client/ (this file already declares it)
+#   3. Environment variables (Amplify → App settings → Environment variables):
+#        VITE_API_URL = https://<api-id>.execute-api.us-east-1.amazonaws.com
+#      (the Serverless deploy output URL — no trailing /api needed, the client
+#      appends it)
+#   4. Save and deploy. Redeploy after serverless.yml deploy gives the URL.
+
+version: 1
+applications:
+  - appRoot: client
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*

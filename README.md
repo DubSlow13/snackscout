@@ -53,3 +53,28 @@ BASE_URL=http://localhost:3001 ./tests/smoke.sh
 ```
 
 API routes are documented in [`api/openapi.yaml`](api/openapi.yaml).
+
+## Prototype 3 — deployment
+
+**Live app:** _pending AWS Amplify deployment — see
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for step-by-step instructions._
+
+The API runs both locally (`npm run dev`) and as an AWS Lambda function
+(`api/serverless.yml`, `serverless-http` adapter). The frontend build reads
+`VITE_API_URL` to reach the deployed API; see `client/.env.example`.
+
+### Held for Specification 3 (placeholders — not built yet)
+
+- Real login / authentication flow (demo account picker simulates it today)
+- Final role-based behavior and any data-model changes
+- Anything else the Analyst's Level 3 Specification approves or removes
+
+### Known gaps
+
+- Favorites and alert toggles persist in the browser only (demo accounts
+  have no real auth).
+- Employee verification of reports is simulated client-side; the API does
+  not enforce roles yet.
+- `POST /api/reports` is public but rate-limited (20 submissions per 15 min
+  per IP) and CORS can be locked to the Amplify domain via
+  `ALLOWED_ORIGINS`.
