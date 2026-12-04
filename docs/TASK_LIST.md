@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Source of truth** | `docs/PRD.md` (Level 1 Specification, nine approved user stories) |
-| **Status** | Draft — Prototype 1 (scaffolding) complete; all feature tasks pending |
+| **Status** | Historical Prototype 1 backlog; consult docs/PROTOTYPE3_CHECKLIST.md for current implementation |
 | **Date** | 2026-10-26 |
 
 ## Suggested implementation order

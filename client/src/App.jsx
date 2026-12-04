@@ -109,6 +109,7 @@ function App() {
   const [reports, setReports] = useState([])
   const [favorites, setFavorites] = useState([])
   const [alerts, setAlerts] = useState([])
+  const [seenNotificationIds, setSeenNotificationIds] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -172,6 +173,16 @@ function App() {
     return () => { cancelled = true }
   }, [account])
 
+  // In-app alert read state is local to the browser and scoped per account.
+  // Events themselves are derived from persisted reports + preferences.
+  useEffect(() => {
+    if (!account?.id) { setSeenNotificationIds([]); return }
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(`snackscout-read-alerts:${account.id}`) || '[]')
+      setSeenNotificationIds(Array.isArray(stored) ? stored : [])
+    } catch { setSeenNotificationIds([]) }
+  }, [account?.id])
+
   function mapAccount(user) {
     return { id: user.user_id, name: user.name, email: user.email, role: user.role, approvedStores: user.approved_stores ?? [] }
   }
@@ -207,6 +218,50 @@ function App() {
     })
     return list
   }, [reports, productId, inStockOnly, sortBy, origin, stores])
+
+  // Notification events are inferred from real report history, not from
+  // arbitrary price thresholds. New reports must arrive after the user
+  // opted in; first reports have no prior state to compare.
+  const notifications = useMemo(() => {
+    if (!account) return []
+    const previousByStore = new Map()
+    const results = []
+    const emitted = new Set()
+    for (const report of [...reports].sort((a, b) => new Date(a.submittedAt) - new Date(b.submittedAt))) {
+      const key = `${report.productId}:${report.storeId}`
+      const previous = previousByStore.get(key)
+      previousByStore.set(key, report)
+      if (!previous) continue
+
+      const eligible = alerts.filter((alert) =>
+        alert.enabled
+        && alert.productId === report.productId
+        && (!alert.storeId || alert.storeId === report.storeId)
+        && new Date(report.submittedAt) > new Date(alert.createdAt || 0)
+        && favorites.some((fav) => fav.productId === alert.productId && fav.storeId === alert.storeId)
+      )
+      if (!eligible.length) continue
+      const product = getProduct(products, report.productId)
+      const store = getStore(stores, report.storeId)
+      const description = `${product?.name || 'Product'} at ${storeLabel(store)}`
+
+      function add(type, message) {
+        const id = `${report.id}:${type}`
+        if (emitted.has(id) || !eligible.some((alert) => alert.type === type)) return
+        emitted.add(id)
+        results.push({ id, productId: report.productId, message, timestamp: report.submittedAt })
+      }
+      if (previous.availability === 'out_of_stock' && report.availability === 'in_stock') {
+        add('restock', `${description} was reported back in stock.`)
+      }
+      if (Number(previous.price) !== Number(report.price)) {
+        add('price_change', `${description}: price changed from ${money(previous.price)} to ${money(report.price)}.`)
+      }
+    }
+    return results.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 30)
+  }, [account, reports, alerts, favorites, products, stores])
+
+  const unreadNotifications = notifications.filter((item) => !seenNotificationIds.includes(item.id))
 
   const historyFor = (pid, sid) =>
     reports.filter((r) => r.productId === pid && r.storeId === sid)
@@ -264,6 +319,13 @@ function App() {
       setNotice(`Could not update alert: ${err.message}`)
     }
   }
+  function markAllNotificationsRead() {
+    if (!account) return
+    const updated = [...new Set([...seenNotificationIds, ...notifications.map((item) => item.id)])].slice(-500)
+    setSeenNotificationIds(updated)
+    try { window.localStorage.setItem(`snackscout-read-alerts:${account.id}`, JSON.stringify(updated)) } catch { /* private mode */ }
+  }
+
   async function submitAuth(event) {
     event.preventDefault()
     setSubmitting(true)
@@ -401,7 +463,7 @@ function App() {
         <p>Find snacks, compare community reports, or share an update.</p>
         <nav aria-label="Main navigation" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
           <Action onClick={() => go('Find Products')}>Find Products</Action>
-          <Action onClick={() => goAccountPage('Saved Products')}>Saved Products</Action>
+          <Action onClick={() => goAccountPage('Saved Products')}>Saved Products{account && unreadNotifications.length > 0 ? ` (${unreadNotifications.length} new alerts)` : ''}</Action>
           <Action onClick={() => openReport(productId)}>Report Product</Action>
           <Action onClick={() => go('Verify Reports')}>Verify Reports</Action>
         </nav>
@@ -444,7 +506,7 @@ function App() {
         }
         const idx = Math.min(cardIndex, filteredProducts.length - 1)
         const p = filteredProducts[idx]
-        const swipe = (dx) => { if (dx > 40 && idx < filteredProducts.length - 1) setCardIndex(idx + 1); if (dx < -40 && idx > 0) setCardIndex(idx - 1) }
+        const swipe = (dx) => { if (dx < -40 && idx < filteredProducts.length - 1) setCardIndex(idx + 1); if (dx > 40 && idx > 0) setCardIndex(idx - 1) }
         return <>
           <p>{filteredProducts.length} matching product(s) — swipe or use the arrows to browse.</p>
           <div
@@ -540,6 +602,18 @@ function App() {
 
       case 'Saved Products': return account ? <>
         <p>Your saved products — general favorites and products saved at specific stores.</p>
+        <h3>In-app notifications {unreadNotifications.length > 0 ? `(${unreadNotifications.length} new)` : ''}</h3>
+        <p style={{ color: COLORS.muted }}>When a new community report indicates a restock or price change after you enable an alert, the update appears here. Email, text, and push notifications are not enabled.</p>
+        {notifications.length === 0 ? <p style={{ color: COLORS.muted }}>No matching changes have been reported since your alerts were enabled.</p> : <>
+          {unreadNotifications.length > 0 && <Action onClick={markAllNotificationsRead}>Mark all as read</Action>}
+          <div style={{ marginTop: '16px' }}>
+            {notifications.map((item) => <div key={item.id} style={{ ...CARD_STYLE, borderLeftColor: seenNotificationIds.includes(item.id) ? COLORS.line : '#ffc233' }}>
+              <p style={{ marginTop: 0 }}><strong>{seenNotificationIds.includes(item.id) ? 'Read update' : 'New update'}</strong> · {displayDate(item.timestamp)}</p>
+              <p>{item.message}</p>
+              <Action variant="outline" onClick={() => { setProductId(item.productId); go('Compare Stores') }}>See store comparisons</Action>
+            </div>)}
+          </div>
+        </>}
         <h3>General favorites</h3>
         {generalFavorites.length === 0 ? <p style={{ color: COLORS.muted }}>No general favorites yet.</p> : generalFavorites.map(favoriteCard)}
         <h3>Saved at specific stores</h3>
@@ -557,7 +631,7 @@ function App() {
             <input type="checkbox" checked={!!alertFor(activeFavorite.productId, activeFavorite.storeId, 'price_change')?.enabled} onChange={() => toggleAlert(activeFavorite.productId, activeFavorite.storeId, 'price_change')} /> Enable price-change alerts
           </label>
         </div>
-        <p>Preferences save to your account. Notification delivery itself is not implemented yet.</p>
+        <p>Preferences save to your account. Matching updates appear in the in-app notifications section of Saved Products after a new community report. Email, text, and push delivery are not implemented.</p>
       </> : <p>Choose a saved product first to manage its alerts.</p>
 
       case 'Report Product': return account ? <>
@@ -686,6 +760,14 @@ function App() {
         LIVE DATA — products, stores, ratings and reports load from the SnackScout API (Supabase). Favorites, alerts and report submission require login; employee verification is restricted to approved stores.
       </p>
       <h2>{page}</h2>
+      {page !== 'Home' && <div role="navigation" aria-label="Quick navigation to major sections" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', margin: '14px 0 20px', paddingBottom: '14px', borderBottom: `1px solid ${COLORS.line}` }}>
+        <span style={{ color: COLORS.muted, fontSize: '0.9rem', marginRight: '4px' }}>Go to:</span>
+        <Action variant="outline" onClick={() => go('Home')}>Home</Action>
+        <Action variant="outline" onClick={() => go('Find Products')}>Find Products</Action>
+        <Action variant="outline" onClick={() => goAccountPage('Saved Products')}>Saved Products</Action>
+        <Action variant="outline" onClick={() => openReport(productId)}>Report Product</Action>
+        <Action variant="outline" onClick={() => go('Verify Reports')}>Verify Reports</Action>
+      </div>}
       {nav()}
       {notice && <p role="status" style={{ padding: '12px', background: COLORS.accentSoft, borderRadius: '9px', color: COLORS.accent }}>{notice}</p>}
       {loading ? <p>Loading SnackScout data…</p>

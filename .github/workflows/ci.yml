@@ -1,0 +1,68 @@
+name: Prototype 3 checks
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            api/package-lock.json
+      - name: Install and build frontend
+        run: |
+          npm ci --prefix client
+          npm run build --prefix client
+      - name: Install and syntax-check API
+        run: |
+          npm ci --prefix api
+          node --check api/index.js
+      - name: Check smoke-test shell syntax
+        run: bash -n tests/smoke.sh
+      - name: Check API health without database credentials
+        run: |
+          PORT=3101 node api/index.js > /tmp/snackscout-api-test.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3101/api/health > /tmp/snackscout-health.json; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q '"status":"ok"' /tmp/snackscout-health.json
+          grep -q '"database":"not configured"' /tmp/snackscout-health.json
+
+      - name: Read-only live deployment checks (informational)
+        continue-on-error: true
+        run: |
+          set -e
+          CLIENT_URL=https://main.d39hdrwy67cf5f.amplifyapp.com
+          API_URL=https://nc6u169mg9.execute-api.us-east-2.amazonaws.com
+          curl -fLsS --max-time 20 "$CLIENT_URL" -o /tmp/snackscout-live.html
+          grep -qi 'SnackScout' /tmp/snackscout-live.html
+          curl -fLsS --max-time 20 "$API_URL/api/health" -o /tmp/snackscout-live-health.json
+          cat /tmp/snackscout-live-health.json
+          node -e "const h=require('/tmp/snackscout-live-health.json');if(h.status!=='ok'||h.database!=='configured') process.exit(1)"
+          for path in products stores reports; do
+            curl -fLsS --max-time 20 "$API_URL/api/$path" -o "/tmp/snackscout-live-$path.json"
+            node -e "const p=require('/tmp/snackscout-live-$path.json');if(!Array.isArray(p)||!p.length)process.exit(1);console.log('$path: '+p.length+' rows')"
+          done
+
+      - name: Production dependency security audit (informational)
+        continue-on-error: true
+        run: |
+          failed=0
+          npm audit --prefix client --omit=dev --audit-level=high || failed=1
+          npm audit --prefix api --omit=dev --audit-level=high || failed=1
+          exit "$failed"

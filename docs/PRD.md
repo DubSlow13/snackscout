@@ -1,3 +1,5 @@
+> **Historical baseline:** This document describes Prototype 1 and its original nine stories. For the current Prototype 3 implementation and 21 Level 3 stories, use `docs/PROTOTYPE3_CHECKLIST.md` and the instructor/analyst Level 3 Specification. See `README.md` for the live architecture and deployment.
+
 # SnackScout — Product Requirements Document
 
 | | |

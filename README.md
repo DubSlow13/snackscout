@@ -47,8 +47,10 @@ You can also create your own shopper account from the Log In screen.
 ## Prerequisites
 
 - Node.js 18+ and npm
-- A Supabase project initialized with `db/01_schema.sql`,
-  `db/02_seed.sql`, and `db/03_spec3.sql` (run in order in the SQL Editor)
+- A Supabase project: for a **new/demo** database, initialize with
+  `db/01_schema.sql`, `db/02_seed.sql`, `db/03_spec3.sql`, and
+  `db/04_catalog.sql` (run in order in the SQL Editor). **Do not run**
+  the additional demo-seed script against the existing live database.
 
 ## Running locally
 
@@ -92,7 +94,7 @@ The React frontend is hosted on AWS Amplify; its API calls go to an
 independently running AWS Lambda + API Gateway backend
 (`https://nc6u169mg9.execute-api.us-east-2.amazonaws.com`), which talks to
 the live Supabase database. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
-for how it's wired and how to redeploy.
+for how it's wired and how to redeploy. The [Prototype 3 checklist](docs/PROTOTYPE3_CHECKLIST.md) covers reproducible setup and acceptance checks.
 
 The API runs both locally (`npm run dev`) and as an AWS Lambda function
 (`api/serverless.yml`, `serverless-http` adapter). The frontend build reads
@@ -100,8 +102,9 @@ The API runs both locally (`npm run dev`) and as an AWS Lambda function
 
 ### Known gaps
 
-- Notifications are preferences only — restock/price-change alerts are
-  stored per account but nothing delivers them yet.
+- In-app notifications appear in Saved Products when new community reports
+  indicate a restock or price change after a saved alert preference is enabled.
+  Read state is stored in this browser; email, SMS, and push delivery are not implemented.
 - Product images are illustrative placeholders
   (`client/public/products/*.svg`), not real product photography.
 - Distance sorting uses the browser's geolocation when allowed, otherwise
