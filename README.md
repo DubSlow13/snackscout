@@ -1,24 +1,54 @@
 # SnackScout
 
 A mobile-first web app that helps shoppers find snacks and drinks, compare
-community-reported prices and availability, and save favorite products.
+community-reported prices and availability, check store ratings, and save
+favorite products with restock/price-change alerts. Approved store
+employees verify community reports from a dedicated dashboard.
 
 ## Project structure
 
 ```
 snackscout/
 ├── client/       React frontend (Vite)
-├── api/          Node.js backend (Express + Supabase)
-├── db/           Database schema and seed scripts
-├── supabase/     Database migrations and seed files
+├── api/          Node.js backend (Express + Supabase, Lambda-ready)
+├── db/           Database schema, seed, and Level 3 migration scripts
 ├── tests/        API smoke tests
 └── docs/         Project documentation
 ```
 
+## What the app does
+
+- **Browse without an account:** search products by name/brand/category,
+  swipe through product cards, compare community-reported prices across
+  stores with sorting (price, distance) and availability filtering, and
+  see store ratings.
+- **Shopper account (log in):** save favorites — generally or at a
+  specific store — manage restock/price-change alert preferences, and
+  submit price/availability reports with an optional photo. Reports are
+  append-only: corrections go in as new reports and history is preserved.
+- **Employee account:** the Employee Dashboard lists reports for the
+  employee's *approved* stores only, with red/yellow/green status
+  indicators (Unverified / Pending / Verified). Verification is enforced
+  server-side through employee-store associations.
+
+## Demo accounts
+
+Seeded accounts share the password **`scout123`**:
+
+| Email | Role | Notes |
+|-------|------|-------|
+| `alex@example.com` | shopper | has seeded favorites + alerts |
+| `jordan@example.com` | shopper | — |
+| `casey@example.com` | employee | approved for SnackStop — Campus |
+| `taylor@example.com` | employee | approved for Campus Corner Market + QuickMart |
+
+You can also create your own shopper account from the Log In screen.
+
 ## Prerequisites
 
 - Node.js 18+ and npm
-- A Supabase project initialized with `db/01_schema.sql` and `db/02_seed.sql`
+- A Supabase project initialized with `db/01_schema.sql`,
+  `db/02_seed.sql`, and `db/03_spec3.sql` (run in order in the SQL Editor)
 
 ## Running locally
 
@@ -63,18 +93,17 @@ The API runs both locally (`npm run dev`) and as an AWS Lambda function
 (`api/serverless.yml`, `serverless-http` adapter). The frontend build reads
 `VITE_API_URL` to reach the deployed API; see `client/.env.example`.
 
-### Held for Specification 3 (placeholders — not built yet)
-
-- Real login / authentication flow (demo account picker simulates it today)
-- Final role-based behavior and any data-model changes
-- Anything else the Analyst's Level 3 Specification approves or removes
-
 ### Known gaps
 
-- Favorites and alert toggles persist in the browser only (demo accounts
-  have no real auth).
-- Employee verification of reports is simulated client-side; the API does
-  not enforce roles yet.
-- `POST /api/reports` is public but rate-limited (20 submissions per 15 min
-  per IP) and CORS can be locked to the Amplify domain via
-  `ALLOWED_ORIGINS`.
+- Notifications are preferences only — restock/price-change alerts are
+  stored per account but nothing delivers them yet.
+- Product images are illustrative placeholders
+  (`client/public/products/*.svg`), not real product photography.
+- Distance sorting uses the browser's geolocation when allowed, otherwise
+  a fixed Chico campus reference point — distances are straight-line.
+- Store ratings come from seeded community-review data; shoppers cannot
+  submit ratings (not a confirmed requirement in the spec).
+- Employee accounts must be provisioned manually (insert a user with role
+  `employee` plus an `approved` row in `employee_store_associations`).
+- `POST /api/reports` and auth endpoints are rate-limited per IP; CORS can
+  be locked to the Amplify domain via `ALLOWED_ORIGINS`.

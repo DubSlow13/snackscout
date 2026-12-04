@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Takis Fuego bag">
+  <rect width="400" height="400" fill="#f6ecfa"/>
+  <g transform="rotate(4 200 210)">
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#5b2a86"/>
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#ffffff" opacity="0.06"/>
+    <rect x="95" y="60" width="210" height="26" rx="13" fill="#3d1a5c"/>
+    <rect x="95" y="324" width="210" height="26" rx="13" fill="#3d1a5c"/>
+    <path d="M200 96 C176 140 152 156 152 202 a48 48 0 0 0 96 0 c0-46-24-62-48-106z" fill="#f2581d"/>
+    <path d="M200 128 C186 156 172 168 172 200 a28 28 0 0 0 56 0 c0-32-14-44-28-72z" fill="#ffc233"/>
+    <text x="200" y="278" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="40" fill="#ffffff">TAKIS</text>
+    <text x="200" y="306" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#ffd9a8">Fuego</text>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Snack product">
+  <rect width="400" height="400" fill="#eef6f0"/>
+  <rect x="95" y="60" width="210" height="290" rx="18" fill="#23946c"/>
+  <rect x="95" y="60" width="210" height="26" rx="13" fill="#17684e"/>
+  <rect x="95" y="324" width="210" height="26" rx="13" fill="#17684e"/>
+  <circle cx="200" cy="185" r="62" fill="#e5f6ec"/>
+  <path d="M168 185 l22 22 42-44" stroke="#23946c" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="200" y="292" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="26" fill="#ffffff">SNACK</text>
+</svg>

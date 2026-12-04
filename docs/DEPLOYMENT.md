@@ -1,5 +1,10 @@
 # SnackScout — Deployment Guide (Prototype 3)
 
+Before deploying, make sure the Supabase project is **unpaused** (free
+projects pause after ~7 days idle — restore from the dashboard) and has
+all three SQL files applied in order: `db/01_schema.sql`,
+`db/02_seed.sql`, `db/03_spec3.sql`.
+
 Target architecture for the public deployment:
 
 ```
@@ -15,51 +20,72 @@ Local development is unchanged: `npm run dev` in `api/` listens on :3001 and
 the Vite proxy forwards `/api/*`. Lambda mode activates automatically when
 AWS sets `LAMBDA_TASK_ROOT`.
 
-## Step 1 — Deploy the API to Lambda (gets you the public API URL)
+## Current deployment (live)
 
-Prereqs: an AWS account, AWS credentials configured locally
-(`aws configure` or an IAM user with `AWS_ACCESS_KEY_ID` /
-`AWS_SECRET_ACCESS_KEY` exported).
+- **Frontend:** https://main.d39hdrwy67cf5f.amplifyapp.com
+  (Amplify app `d39hdrwy67cf5f`, region us-east-2, auto-builds on push to `main`)
+- **API:** https://nc6u169mg9.execute-api.us-east-2.amazonaws.com
+  (`snackscout-api-dev`, Lambda `nodejs22.x`, us-east-2)
+
+## AWS credentials (School profile / Learner Lab)
+
+The `School` profile uses the new `aws login` flow, which stores credentials
+in `~/.aws/login` — invisible to Serverless Framework's credential chain.
+Export them into the environment before deploying:
+
+```sh
+aws login --profile School          # once, when the session expires
+eval "$(aws configure export-credentials --profile School --format env)"
+```
+
+## Deploy the API to Lambda
 
 ```sh
 cd api
-npm install -g serverless        # one time; or use: npx serverless
-cp .env.example .env             # fill in SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
-serverless deploy
+npm install                       # installs serverless@3 locally (dev dep)
+eval "$(aws configure export-credentials --profile School --format env)"
+set -a && . ./.env && set +a      # load SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY
+node_modules/.bin/serverless deploy
 ```
 
 `serverless deploy` prints the HTTP endpoint, e.g.
-`https://abc123.execute-api.us-east-1.amazonaws.com`.
+`https://nc6u169mg9.execute-api.us-east-2.amazonaws.com`.
 Test it:
 
 ```sh
-BASE_URL=https://abc123.execute-api.us-east-1.amazonaws.com ./tests/smoke.sh
+BASE_URL=https://nc6u169mg9.execute-api.us-east-2.amazonaws.com ./tests/smoke.sh
 ```
 
-Optional hardening (once the Amplify URL exists): set
-`ALLOWED_ORIGINS=https://main.<app>.amplifyapp.com` in `api/.env` and
-redeploy so browsers can only call the API from our frontend.
+Optional hardening: set `ALLOWED_ORIGINS=https://main.d39hdrwy67cf5f.amplifyapp.com`
+in `api/.env` and redeploy so browsers can only call the API from our frontend.
 
-## Step 2 — Deploy the frontend to Amplify (gets you the public app URL)
+## Deploy the frontend to Amplify
 
-1. AWS Console → **Amplify** → *Create new app* → **Host web app** → GitHub.
-2. Pick `DubSlow13/snackscout`, branch `main`.
-3. Amplify detects `amplify.yml` at the repo root — it builds `client/` and
-   publishes `client/dist`.
-4. Before the first deploy, add the environment variable under
-   *App settings → Environment variables*:
-   `VITE_API_URL=https://abc123.execute-api.us-east-1.amazonaws.com`
-5. Deploy. The public URL is `https://main.<app-id>.amplifyapp.com`.
+The app was created via the AWS CLI using the `gh` OAuth token:
 
-Order matters: deploy the API first so `VITE_API_URL` is known before the
-frontend build runs. (You can also redeploy the frontend afterward —
-*Amplify → Redeploy this version*.)
+```sh
+aws amplify create-app --name snackscout \
+  --repository https://github.com/DubSlow13/snackscout \
+  --oauth-token "$(gh auth token)" --platform WEB --region us-east-2
 
-## Step 3 — Verify end to end
+aws amplify create-branch --app-id <APP_ID> --branch-name main \
+  --enable-auto-build --region us-east-2 \
+  --environment-variables "VITE_API_URL=<API_GATEWAY_URL>"
+
+aws amplify start-job --app-id <APP_ID> --branch-name main \
+  --job-type RELEASE --region us-east-2
+```
+
+Amplify reads `amplify.yml` from the repo root — it builds `client/` and
+publishes `client/dist`. `VITE_API_URL` is baked into the frontend build, so
+redeploy the branch after changing it (`aws amplify start-job ...`).
+
+## Verify end to end
 
 - Open the Amplify URL: products, stores, and reports should load (all
   fetched from Supabase through the Lambda API).
-- Submit a report from the UI and confirm it appears in Compare Stores.
+- Log in (`alex@example.com` / `scout123`), submit a report, confirm it
+  appears in Compare Stores with a Pending chip.
 - `/api/health` on the API URL should return `"database": "configured"`.
 
 ## Rollback
@@ -70,6 +96,7 @@ ends (stops any AWS charges).
 
 ## Costs
 
-All of this sits inside AWS free tier for a class demo: Amplify hosting,
-API Gateway, and Lambda all have generous free allowances. Remember to run
-`serverless remove` and delete the Amplify app when the semester ends.
+All of this sits inside AWS free tier / Learner Lab limits for a class
+demo: Amplify hosting, API Gateway, and Lambda all have generous free
+allowances. Remember to run `serverless remove` and delete the Amplify app
+when the semester ends.

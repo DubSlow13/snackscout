@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
-import { api } from './api.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api, setSession, hasSession } from './api.js'
 
-// SnackScout Prototype 2: React frontend wired to the Express API (Supabase).
-// Favorites and alert toggles stay in this browser only (see useDemoData below).
+// SnackScout Prototype 3: Level 3 Specification.
+// Real login sessions replace the demo account picker. Browsing is public;
+// favorites, alerts, and report submission require an account. Employees
+// verify reports only for their approved store locations (enforced by the API).
 
 const COLORS = { green: '#17684e', light: '#e5f6ec', ink: '#24342d', gray: '#607068', line: '#d7e3db' }
 const FORM_STYLE = { display: 'grid', gap: '12px', maxWidth: '580px', marginTop: '16px' }
@@ -10,9 +12,20 @@ const FIELD_STYLE = { width: '100%', padding: '12px', fontSize: '16px', border: 
 const CARD_STYLE = { background: '#f4f7f5', padding: '22px', borderLeft: '5px solid #23946c', borderRadius: '14px', marginBottom: '14px' }
 const ROW_STYLE = { display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', margin: '16px 0 24px' }
 
+// Report verification statuses — red / yellow / green per the Level 3 spec.
+const STATUS = {
+  unverified: { label: 'Unverified', bg: '#fdecea', fg: '#b3261e' },
+  pending: { label: 'Pending', bg: '#fff4d6', fg: '#8a6d00' },
+  verified: { label: 'Verified', bg: '#e5f6ec', fg: '#17684e' },
+}
+
+// Default distance reference when geolocation is unavailable/denied:
+// the seeded stores cluster around Chico, CA so we anchor on the campus store.
+const CAMPUS_ORIGIN = { lat: 39.7285, lon: -121.8375, label: 'Chico campus reference point' }
+
 function getProduct(list, id) { return list.find((p) => p.id === id) }
 function getStore(list, id) { return list.find((s) => s.id === id) }
-function storeLabel(store) { return `${store.name} — ${store.branch}` }
+function storeLabel(store) { return store ? `${store.name} — ${store.branch}` : 'Unknown store' }
 function money(price) { return `$${Number(price).toFixed(2)}` }
 function displayDate(date) { return new Date(date).toLocaleString() }
 function availabilityLabel(status) { return status === 'in_stock' ? 'In stock' : 'Out of stock' }
@@ -25,18 +38,22 @@ function milesBetween(a, b) {
   return 3958.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
 }
 
-// Local persistence is for the demo only; it is not shared across devices/users.
-function useDemoData(key, initialValue) {
-  const [value, setValue] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem(key)
-      return saved ? JSON.parse(saved) : initialValue
-    } catch { return initialValue }
+// Downscale a chosen photo to a compact JPEG data URL for photo_url storage.
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      const scale = Math.min(1, 900 / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * scale)
+      canvas.height = Math.round(img.height * scale)
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(img.src)
+      resolve(canvas.toDataURL('image/jpeg', 0.75))
+    }
+    img.onerror = reject
+    img.src = URL.createObjectURL(file)
   })
-  useEffect(() => {
-    try { window.localStorage.setItem(key, JSON.stringify(value)) } catch { /* demo still works if blocked */ }
-  }, [key, value])
-  return [value, setValue]
 }
 
 function Action({ children, onClick, type = 'button', variant = 'soft', disabled = false }) {
@@ -60,48 +77,66 @@ function Field({ label, children }) {
   return <label style={{ display: 'grid', gap: '5px', fontWeight: 650 }}>{label}{children}</label>
 }
 
+function StatusChip({ status }) {
+  const s = STATUS[status] || STATUS.pending
+  return <span style={{ background: s.bg, color: s.fg, fontWeight: 700, padding: '4px 12px', borderRadius: '999px', fontSize: '0.85rem' }}>{s.label}</span>
+}
+
+function Rating({ store }) {
+  if (!store || store.rating === null) return <span style={{ color: COLORS.gray }}>No ratings yet</span>
+  return <span title={`${store.ratingCount} community rating(s)`}>★ {store.rating.toFixed(1)} <span style={{ color: COLORS.gray, fontWeight: 400 }}>({store.ratingCount})</span></span>
+}
+
 function App() {
   const [page, setPage] = useState('Home')
-  const [accountId, setAccountId] = useState('')
+  const [account, setAccount] = useState(null)      // logged-in user, null = logged out
+  const [authReady, setAuthReady] = useState(false)
+  const [pendingPage, setPendingPage] = useState(null)
   const [productId, setProductId] = useState('')
   const [query, setQuery] = useState('')
   const [brand, setBrand] = useState('')
+  const [category, setCategory] = useState('')
+  const [cardIndex, setCardIndex] = useState(0)
   const [sortBy, setSortBy] = useState('price_low')
-  const [originId, setOriginId] = useState('')
+  const [inStockOnly, setInStockOnly] = useState(false)
+  const [origin, setOrigin] = useState(CAMPUS_ORIGIN)
+  const [locating, setLocating] = useState(false)
   const [favoriteStoreId, setFavoriteStoreId] = useState('')
-  const [activeFavoriteId, setActiveFavoriteId] = useState(null)
+  const [activeFavorite, setActiveFavorite] = useState(null)
   const [notice, setNotice] = useState('')
   const [products, setProducts] = useState([])
   const [stores, setStores] = useState([])
-  const [users, setUsers] = useState([])
   const [reports, setReports] = useState([])
+  const [favorites, setFavorites] = useState([])
+  const [alerts, setAlerts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [favorites, setFavorites] = useDemoData('snackscout-favorites-v2', [])
-  const [alerts, setAlerts] = useDemoData('snackscout-alerts-v2', {})
+  const [loginMode, setLoginMode] = useState('login')
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authName, setAuthName] = useState('')
   const [reportProductId, setReportProductId] = useState('')
   const [reportStoreId, setReportStoreId] = useState('')
   const [reportPrice, setReportPrice] = useState('')
   const [reportAvailability, setReportAvailability] = useState('in_stock')
   const [reportDescription, setReportDescription] = useState('')
-  const [reportPhoto, setReportPhoto] = useState('')
+  const [reportPhoto, setReportPhoto] = useState(null) // { dataUrl, name }
   const [submittedReport, setSubmittedReport] = useState(null)
+  const [notesDraft, setNotesDraft] = useState({})
+  const swipeStart = useRef(null)
 
+  // Initial public data + session restore
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    setLoadError('')
-    Promise.all([api.getProducts(), api.getStores(), api.getUsers(), api.getReports()])
-      .then(([productRows, storeRows, userRows, reportRows]) => {
+    Promise.all([api.getProducts(), api.getStores(), api.getReports()])
+      .then(([productRows, storeRows, reportRows]) => {
         if (cancelled) return
         setProducts(productRows)
         setStores(storeRows)
-        setUsers(userRows)
         setReports(reportRows)
-        setAccountId((cur) => (userRows.some((u) => u.id === cur) ? cur : userRows[0]?.id ?? ''))
         setProductId((cur) => (productRows.some((p) => p.id === cur) ? cur : productRows[0]?.id ?? ''))
-        setOriginId((cur) => (storeRows.some((s) => s.id === cur) ? cur : storeRows[0]?.id ?? ''))
         setLoading(false)
       })
       .catch((err) => {
@@ -109,59 +144,175 @@ function App() {
         setLoadError(err.message)
         setLoading(false)
       })
+    if (hasSession()) {
+      api.me()
+        .then((user) => {
+          if (cancelled) return
+          setAccount(mapAccount(user))
+        })
+        .catch(() => { if (!cancelled) setSession(null) })
+        .finally(() => { if (!cancelled) setAuthReady(true) })
+    } else {
+      setAuthReady(true)
+    }
     return () => { cancelled = true }
   }, [])
 
-  const account = users.find((u) => u.id === accountId)
+  // Load the account's favorites + alert preferences whenever login changes.
+  useEffect(() => {
+    if (!account) { setFavorites([]); setAlerts([]); return }
+    let cancelled = false
+    Promise.all([api.getFavorites(), api.getAlerts()])
+      .then(([favs, prefs]) => {
+        if (cancelled) return
+        setFavorites(favs)
+        setAlerts(prefs)
+      })
+      .catch(() => { /* counts as empty for the demo */ })
+    return () => { cancelled = true }
+  }, [account])
+
+  function mapAccount(user) {
+    return { id: user.user_id, name: user.name, email: user.email, role: user.role, approvedStores: user.approved_stores ?? [] }
+  }
+
   const selectedProduct = getProduct(products, productId)
-  const userFavorites = favorites.filter((f) => f.userId === accountId)
-  const favoriteBeingEdited = favorites.find((f) => f.id === activeFavoriteId && f.userId === accountId)
+  const generalFavorites = favorites.filter((f) => !f.storeId)
+  const storeFavorites = favorites.filter((f) => f.storeId)
   const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(query.trim().toLowerCase()) && (!brand || p.brand === brand)
+    p.name.toLowerCase().includes(query.trim().toLowerCase())
+    && (!brand || p.brand === brand)
+    && (!category || p.category === category)
   )
 
-  const latestForProduct = (() => {
+  // alert prefs keyed by product+store for quick lookup
+  const alertFor = (productIdKey, storeIdKey, type) =>
+    alerts.find((a) => a.productId === productIdKey && a.storeId === storeIdKey && a.type === type)
+
+  const latestForProduct = useMemo(() => {
     const byStore = new Map()
-    reports.filter((r) => r.productId === productId && r.status !== 'rejected').forEach((r) => {
+    reports.filter((r) => r.productId === productId).forEach((r) => {
       const previous = byStore.get(r.storeId)
       if (!previous || new Date(r.submittedAt) > new Date(previous.submittedAt)) byStore.set(r.storeId, r)
     })
-    const list = [...byStore.values()]
-    const origin = getStore(stores, originId)
+    let list = [...byStore.values()]
+    if (inStockOnly) list = list.filter((r) => r.availability === 'in_stock')
     list.sort((a, b) => {
-      if (sortBy === 'distance') return milesBetween(origin, getStore(stores, a.storeId)) - milesBetween(origin, getStore(stores, b.storeId))
+      if (sortBy === 'distance_near') return milesBetween(origin, getStore(stores, a.storeId)) - milesBetween(origin, getStore(stores, b.storeId))
+      if (sortBy === 'distance_far') return milesBetween(origin, getStore(stores, b.storeId)) - milesBetween(origin, getStore(stores, a.storeId))
       if (sortBy === 'price_high') return b.price - a.price
       return a.price - b.price
     })
     return list
-  })()
+  }, [reports, productId, inStockOnly, sortBy, origin, stores])
+
+  const historyFor = (pid, sid) =>
+    reports.filter((r) => r.productId === pid && r.storeId === sid)
+      .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
 
   function go(nextPage) { setNotice(''); setPage(nextPage) }
+
+  // Gate helper: account-only pages bounce to Log In first, then continue.
+  function goAccountPage(nextPage) {
+    if (account) { go(nextPage); return }
+    setPendingPage(nextPage)
+    setLoginMode('login')
+    setNotice('')
+    setPage('Log In')
+  }
   function openProduct(id) { setProductId(id); setFavoriteStoreId(''); go('Product Details') }
   function openReport(id = productId, storeId = '') {
     setReportProductId(id)
     setReportStoreId(storeId || stores[0]?.id || '')
     setReportPrice('')
     setReportDescription('')
-    setReportPhoto('')
+    setReportPhoto(null)
+    if (!account) { goAccountPage('Report Product'); return }
     go('Report Product')
   }
-  function saveFavorite(id, storeId = null) {
-    const exists = favorites.some((f) => f.userId === accountId && f.productId === id && f.storeId === storeId)
-    if (exists) { setNotice('Already in your saved products.'); return }
-    setFavorites((prev) => [...prev, { id: `f-${Date.now()}`, userId: accountId, productId: id, storeId }])
-    setNotice('Product saved! Visit Saved Products to manage it.')
+  async function saveFavorite(id, storeId = null) {
+    if (!account) { goAccountPage('Saved Products'); setNotice('Log in to save products.'); return }
+    try {
+      const fav = await api.postFavorite(id, storeId)
+      setFavorites((prev) => [fav, ...prev])
+      setNotice('Product saved! Visit Saved Products to manage it.')
+    } catch (err) {
+      setNotice(err.status === 409 ? 'Already in your saved products.' : `Could not save: ${err.message}`)
+    }
   }
-  function removeFavorite(id) {
-    setFavorites((prev) => prev.filter((f) => f.id !== id))
-    setAlerts((prev) => { const result = { ...prev }; delete result[id]; return result })
-    setNotice('Saved product removed.')
+  async function removeFavorite(fav) {
+    try {
+      await api.deleteFavorite(fav.id)
+      setFavorites((prev) => prev.filter((f) => f.id !== fav.id))
+      setAlerts((prev) => prev.filter((a) => !(a.productId === fav.productId && a.storeId === fav.storeId)))
+      setNotice('Saved product removed.')
+    } catch (err) {
+      setNotice(`Could not remove: ${err.message}`)
+    }
   }
-  function toggleAlert(favoriteId, field) {
-    setAlerts((prev) => ({
-      ...prev,
-      [favoriteId]: { restock: false, priceChange: false, ...prev[favoriteId], [field]: !(prev[favoriteId]?.[field] ?? false) }
-    }))
+  async function toggleAlert(productIdKey, storeIdKey, type) {
+    const existing = alertFor(productIdKey, storeIdKey, type)
+    try {
+      const updated = await api.putAlert({ product_id: productIdKey, store_id: storeIdKey, alert_type: type, is_enabled: !existing?.enabled })
+      setAlerts((prev) => {
+        const rest = prev.filter((a) => !(a.productId === productIdKey && a.storeId === storeIdKey && a.type === type))
+        return [...rest, updated]
+      })
+    } catch (err) {
+      setNotice(`Could not update alert: ${err.message}`)
+    }
+  }
+  async function submitAuth(event) {
+    event.preventDefault()
+    setSubmitting(true)
+    try {
+      const result = loginMode === 'login'
+        ? await api.login(authEmail, authPassword)
+        : await api.signup(authName, authEmail, authPassword)
+      setSession(result.token)
+      setAccount(mapAccount(result.user))
+      setAuthEmail(''); setAuthPassword(''); setAuthName('')
+      const target = pendingPage || 'Home'
+      setPendingPage(null)
+      setNotice(`Welcome, ${result.user.name}!`)
+      setPage(target)
+    } catch (err) {
+      setNotice(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+  async function logout() {
+    try { await api.logout() } catch { /* local logout still counts */ }
+    setSession(null)
+    setAccount(null)
+    go('Home')
+    setNotice('You are logged out. Browsing and comparisons stay available.')
+  }
+  function useMyLocation() {
+    if (!navigator.geolocation) { setNotice('Geolocation is not available in this browser.'); return }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setOrigin({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'your location' })
+        setLocating(false)
+      },
+      () => {
+        setOrigin(CAMPUS_ORIGIN)
+        setNotice('Location unavailable — using the campus reference point.')
+        setLocating(false)
+      },
+      { timeout: 8000 }
+    )
+  }
+  async function pickPhoto(file) {
+    if (!file) { setReportPhoto(null); return }
+    try {
+      const dataUrl = await fileToDataUrl(file)
+      setReportPhoto({ dataUrl, name: file.name })
+    } catch {
+      setNotice('Could not read that image file.')
+    }
   }
   async function submitReport(event) {
     event.preventDefault()
@@ -175,13 +326,13 @@ function App() {
       const created = await api.postReport({
         product_id: reportProductId,
         store_id: reportStoreId,
-        user_id: accountId,
         price: numericPrice,
         availability_status: reportAvailability,
         description: reportDescription.trim() || undefined,
+        photo_url: reportPhoto?.dataUrl,
       })
       setReports((prev) => [...prev, created]) // Keep historical reports unchanged.
-      setSubmittedReport({ ...created, photoName: reportPhoto })
+      setSubmittedReport({ ...created, photoPreview: reportPhoto?.dataUrl })
       go('Report Confirmation')
     } catch (err) {
       setNotice(`Report could not be saved: ${err.message}`)
@@ -189,18 +340,19 @@ function App() {
       setSubmitting(false)
     }
   }
-  function verifyReport(id) {
-    const report = reports.find((r) => r.id === id)
-    // Frontend demo check only. The eventual API must enforce this on the server.
-    if (!report || account.role !== 'employee' || !account.approvedStores.includes(report.storeId)) return
-    setReports((prev) => prev.map((r) => r.id === id
-      ? { ...r, status: 'verified', verifiedBy: account.id, verifiedAt: new Date().toISOString() }
-      : r))
-    setNotice('Report confirmed in the demo.')
+  async function verifyReport(id, status) {
+    try {
+      await api.verifyReport(id, status, notesDraft[id]?.trim() || undefined)
+      setReports((prev) => prev.map((r) => r.id === id ? { ...r, status } : r))
+      setNotesDraft((prev) => ({ ...prev, [id]: '' }))
+      setNotice(`Report marked ${STATUS[status].label.toLowerCase()}.`)
+    } catch (err) {
+      setNotice(`Verification failed: ${err.message}`)
+    }
   }
 
   function nav() {
-    if (page === 'Home') return null
+    if (page === 'Home' || page === 'Log In') return null
     if (page === 'Search Results') return <div style={ROW_STYLE}>
       <Action onClick={() => go('Home')}>Back to Home</Action>
       <Action onClick={() => go('Find Products')}>Back to Search</Action>
@@ -224,46 +376,105 @@ function App() {
     return <div style={ROW_STYLE}><Action onClick={() => go('Home')}>Back to Home</Action></div>
   }
 
+  function favoriteCard(fav) {
+    const product = getProduct(products, fav.productId)
+    const store = fav.storeId ? getStore(stores, fav.storeId) : null
+    const restock = alertFor(fav.productId, fav.storeId, 'restock')?.enabled
+    const priceChange = alertFor(fav.productId, fav.storeId, 'price_change')?.enabled
+    return <div key={fav.id} style={CARD_STYLE}>
+      <h3 style={{ marginTop: 0 }}>{product?.name}</h3>
+      <p>{store ? storeLabel(store) : 'Any store'}</p>
+      <p>Restock alert: {restock ? 'Enabled' : 'Off'} · Price-change alert: {priceChange ? 'Enabled' : 'Off'}</p>
+      <div style={ROW_STYLE}>
+        <Action onClick={() => openProduct(fav.productId)}>Product Details</Action>
+        <Action onClick={() => { setActiveFavorite(fav); go('Restock Alert Settings') }}>Alert Settings</Action>
+        <Action variant="outline" onClick={() => removeFavorite(fav)}>Remove Favorite</Action>
+      </div>
+    </div>
+  }
+
   function content() {
     switch (page) {
       case 'Home': return <>
         <p>Find snacks, compare community reports, or share an update.</p>
         <nav aria-label="Main navigation" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
-          {['Find Products', 'Saved Products', 'Report Product', 'Verify Reports'].map((name) =>
-            <Action key={name} onClick={() => name === 'Report Product' ? openReport(productId) : go(name)}>{name}</Action>
-          )}
+          <Action onClick={() => go('Find Products')}>Find Products</Action>
+          <Action onClick={() => goAccountPage('Saved Products')}>Saved Products</Action>
+          <Action onClick={() => openReport(productId)}>Report Product</Action>
+          <Action onClick={() => go('Verify Reports')}>Verify Reports</Action>
         </nav>
+        {!account && <p style={{ marginTop: '18px', color: COLORS.gray }}>You can browse and compare without an account. Log in to save products, set alerts, and submit reports.</p>}
+      </>
+
+      case 'Log In': return <>
+        <div style={{ ...ROW_STYLE, margin: '0 0 8px' }}>
+          <Action variant={loginMode === 'login' ? 'primary' : 'soft'} onClick={() => setLoginMode('login')}>Log in</Action>
+          <Action variant={loginMode === 'signup' ? 'primary' : 'soft'} onClick={() => setLoginMode('signup')}>Create account</Action>
+        </div>
+        <p>{loginMode === 'login' ? 'Log in to save products, set alerts, submit reports, and (for approved employees) verify community reports.' : 'Create a shopper account. Employee accounts are provisioned separately with approved store access.'}</p>
+        <form style={FORM_STYLE} onSubmit={submitAuth}>
+          {loginMode === 'signup' && <Field label="Name"><input style={FIELD_STYLE} type="text" required value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Your name" /></Field>}
+          <Field label="Email"><input style={FIELD_STYLE} type="email" required value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" /></Field>
+          <Field label="Password"><input style={FIELD_STYLE} type="password" required minLength={6} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="At least 6 characters" /></Field>
+          <Action type="submit" variant="primary" disabled={submitting}>{submitting ? 'Working…' : loginMode === 'login' ? 'Log In' : 'Create Account'}</Action>
+        </form>
       </>
 
       case 'Find Products': return <>
-        <p>Search by product name and choose a brand.</p>
-        <form style={FORM_STYLE} onSubmit={(e) => { e.preventDefault(); go('Search Results') }}>
+        <p>Search by product name, brand, and category.</p>
+        <form style={FORM_STYLE} onSubmit={(e) => { e.preventDefault(); setCardIndex(0); go('Search Results') }}>
           <Field label="Product Name"><input style={FIELD_STYLE} type="search" placeholder="e.g. Doritos" value={query} onChange={(e) => setQuery(e.target.value)} /></Field>
           <Field label="Brand"><select style={FIELD_STYLE} value={brand} onChange={(e) => setBrand(e.target.value)}>
             <option value="">All brands</option>
             {[...new Set(products.map((p) => p.brand))].map((b) => <option key={b}>{b}</option>)}
           </select></Field>
+          <Field label="Category"><select style={FIELD_STYLE} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">All categories</option>
+            {[...new Set(products.map((p) => p.category))].map((c) => <option key={c}>{c}</option>)}
+          </select></Field>
           <Action type="submit" variant="primary">Search Products</Action>
         </form>
       </>
 
-      case 'Search Results': return <>
-        <p>{filteredProducts.length} matching product(s).</p>
-        {filteredProducts.length === 0 ? <p>No matching products found. Try another name or brand.</p> :
-          <div style={{ display: 'grid', gap: '12px', marginTop: '24px' }}>
-            {filteredProducts.map((p) => <button key={p.id} type="button" onClick={() => openProduct(p.id)}
-              style={{ background: 'white', color: COLORS.ink, textAlign: 'left', padding: '20px 24px', border: `1px solid ${COLORS.line}`, borderLeft: '6px solid #23946c', borderRadius: '12px' }}>
-              <strong>{p.name}</strong> <span style={{ color: COLORS.gray, fontWeight: 400 }}>— {p.brand}</span>
-            </button>)}
-          </div>}
-      </>
+      case 'Search Results': {
+        if (filteredProducts.length === 0) {
+          return <><p>0 matching product(s).</p><p>No matching products found. Try another name, brand, or category.</p></>
+        }
+        const idx = Math.min(cardIndex, filteredProducts.length - 1)
+        const p = filteredProducts[idx]
+        const swipe = (dx) => { if (dx > 40 && idx < filteredProducts.length - 1) setCardIndex(idx + 1); if (dx < -40 && idx > 0) setCardIndex(idx - 1) }
+        return <>
+          <p>{filteredProducts.length} matching product(s) — swipe or use the arrows to browse.</p>
+          <div
+            style={{ touchAction: 'pan-y' }}
+            onTouchStart={(e) => { swipeStart.current = e.touches[0].clientX }}
+            onTouchEnd={(e) => { if (swipeStart.current !== null) swipe(e.changedTouches[0].clientX - swipeStart.current); swipeStart.current = null }}
+          >
+            <div style={{ ...CARD_STYLE, borderLeft: 'none', textAlign: 'center', background: 'white', border: `1px solid ${COLORS.line}` }}>
+              <img src={p.image} alt={p.name} style={{ width: '220px', maxWidth: '80%', borderRadius: '12px', display: 'block', margin: '0 auto 14px' }} />
+              <h3 style={{ margin: '0 0 6px' }}>{p.name}</h3>
+              <p style={{ color: COLORS.gray, margin: '0 0 4px' }}>{p.brand} · {p.flavor}</p>
+              <p style={{ color: COLORS.gray, margin: '0 0 14px' }}>{p.category}</p>
+              <Action variant="primary" onClick={() => openProduct(p.id)}>View Product Details</Action>
+            </div>
+          </div>
+          <div style={{ ...ROW_STYLE, justifyContent: 'center' }}>
+            <Action variant="outline" disabled={idx === 0} onClick={() => setCardIndex(idx - 1)}>‹ Previous</Action>
+            <span style={{ alignSelf: 'center', color: COLORS.gray }}>Card {idx + 1} of {filteredProducts.length}</span>
+            <Action variant="outline" disabled={idx === filteredProducts.length - 1} onClick={() => setCardIndex(idx + 1)}>Next ›</Action>
+          </div>
+        </>
+      }
 
-      case 'Product Details': return <>
-        <div style={CARD_STYLE}>
-          <h3 style={{ marginTop: 0 }}>{selectedProduct.name}</h3>
-          <p><strong>Brand:</strong> {selectedProduct.brand}</p>
-          <p><strong>Flavor:</strong> {selectedProduct.flavor}</p>
-          <p><strong>Category:</strong> {selectedProduct.category}</p>
+      case 'Product Details': return selectedProduct ? <>
+        <div style={{ ...CARD_STYLE, display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <img src={selectedProduct.image} alt={selectedProduct.name} style={{ width: '140px', borderRadius: '12px' }} />
+          <div>
+            <h3 style={{ marginTop: 0 }}>{selectedProduct.name}</h3>
+            <p><strong>Brand:</strong> {selectedProduct.brand}</p>
+            <p><strong>Flavor:</strong> {selectedProduct.flavor}</p>
+            <p><strong>Category:</strong> {selectedProduct.category}</p>
+          </div>
         </div>
         <div style={ROW_STYLE}>
           <Action variant="primary" onClick={() => go('Compare Stores')}>Compare Stores</Action>
@@ -277,31 +488,44 @@ function App() {
           </select></Field>
           <Action onClick={() => saveFavorite(selectedProduct.id, favoriteStoreId || null)}>Save Favorite</Action>
         </div>
-      </>
+      </> : <p>Pick a product from the search results first.</p>
 
-      case 'Compare Stores': return <>
+      case 'Compare Stores': return selectedProduct ? <>
         <p>Comparing community-reported prices for <strong>{selectedProduct.name}</strong>.</p>
-        <p>Sample store addresses and distances are for demonstration. Inventory is not live.</p>
         <div style={{ ...FORM_STYLE, maxWidth: '650px' }}>
           <Field label="Sort stores"><select style={FIELD_STYLE} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
             <option value="price_low">Price: cheapest first</option>
             <option value="price_high">Price: highest first</option>
-            <option value="distance">Distance: nearest first (demo)</option>
+            <option value="distance_near">Distance: nearest first</option>
+            <option value="distance_far">Distance: farthest first</option>
           </select></Field>
-          {sortBy === 'distance' && <Field label="Demo reference location"><select style={FIELD_STYLE} value={originId} onChange={(e) => setOriginId(e.target.value)}>
-            {stores.map((s) => <option key={s.id} value={s.id}>{storeLabel(s)}</option>)}
-          </select></Field>}
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 650 }}>
+            <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} /> Show in-stock reports only
+          </label>
+          {sortBy.startsWith('distance') && <div style={ROW_STYLE}>
+            <Action variant="outline" onClick={useMyLocation} disabled={locating}>{locating ? 'Locating…' : 'Use my location'}</Action>
+            <span style={{ color: COLORS.gray }}>Distances from {origin.label}</span>
+          </div>}
         </div>
-        {latestForProduct.length === 0 ? <p>No store reports yet. Submit the first one!</p> :
+        {latestForProduct.length === 0 ? <p>No {inStockOnly ? 'in-stock ' : ''}store reports yet. Submit the first one!</p> :
           <div style={{ marginTop: '24px' }}>
             {latestForProduct.map((r) => {
               const store = getStore(stores, r.storeId)
-              return <div key={store.id} style={CARD_STYLE}>
+              const history = historyFor(productId, r.storeId).slice(1)
+              return <div key={`${r.id}`} style={CARD_STYLE}>
                 <h3 style={{ marginTop: 0 }}>{storeLabel(store)} — {money(r.price)}</h3>
-                <p><strong>Reported availability:</strong> {availabilityLabel(r.availability)} · {r.status === 'verified' ? 'Employee verified' : 'Awaiting verification'}</p>
-                <p><strong>Last reported:</strong> {displayDate(r.submittedAt)}</p>
+                <p><Rating store={store} /></p>
+                <p><strong>Reported availability:</strong> {availabilityLabel(r.availability)} · <StatusChip status={r.status} /></p>
+                <p><strong>Last reported:</strong> {displayDate(r.submittedAt)}{r.reporterName ? ` by ${r.reporterName}` : ''}</p>
                 <p><strong>Address:</strong> {store.address} · <strong>Hours:</strong> {store.hours}</p>
-                {sortBy === 'distance' && <p><strong>Approx. straight-line distance:</strong> {milesBetween(getStore(stores, originId), store).toFixed(1)} miles (demo)</p>}
+                <p><strong>Distance:</strong> {milesBetween(origin, store).toFixed(1)} miles from {origin.label}</p>
+                {r.photoUrl && <img src={r.photoUrl} alt="Reported product" style={{ maxWidth: '180px', borderRadius: '10px', display: 'block', marginTop: '8px' }} />}
+                {history.length > 0 && <details style={{ marginTop: '6px' }}>
+                  <summary style={{ cursor: 'pointer', color: COLORS.gray }}>Report history ({history.length} earlier)</summary>
+                  {history.map((h) => <p key={h.id} style={{ margin: '6px 0 0', color: COLORS.gray, fontSize: '0.9rem' }}>
+                    {money(h.price)} · {availabilityLabel(h.availability)} · {displayDate(h.submittedAt)} · <StatusChip status={h.status} />
+                  </p>)}
+                </details>}
                 <div style={ROW_STYLE}>
                   <Action onClick={() => saveFavorite(productId, store.id)}>Save at this Store</Action>
                   <Action onClick={() => openReport(productId, store.id)}>Submit Updated Report</Action>
@@ -310,39 +534,32 @@ function App() {
             })}
           </div>}
         <Action onClick={() => openReport(productId)}>Report Another Store</Action>
-      </>
+      </> : <p>Pick a product first — search from Find Products.</p>
 
-      case 'Saved Products': return <>
-        <p>Your saved products and optional store-specific favorites.</p>
-        {userFavorites.length === 0 ? <p>No saved products yet. Find a product and choose Save Favorite.</p> :
-          userFavorites.map((fav) => <div key={fav.id} style={CARD_STYLE}>
-            <h3 style={{ marginTop: 0 }}>{getProduct(products, fav.productId)?.name}</h3>
-            <p>{fav.storeId ? storeLabel(getStore(stores, fav.storeId)) : 'Any store'}</p>
-            <p>Restock alert: {alerts[fav.id]?.restock ? 'Enabled' : 'Off'} · Price-change alert: {alerts[fav.id]?.priceChange ? 'Enabled' : 'Off'}</p>
-            <div style={ROW_STYLE}>
-              <Action onClick={() => openProduct(fav.productId)}>Product Details</Action>
-              <Action onClick={() => { setActiveFavoriteId(fav.id); go('Restock Alert Settings') }}>Alert Settings</Action>
-              <Action variant="outline" onClick={() => removeFavorite(fav.id)}>Remove Favorite</Action>
-            </div>
-          </div>)}
-      </>
+      case 'Saved Products': return account ? <>
+        <p>Your saved products — general favorites and products saved at specific stores.</p>
+        <h3>General favorites</h3>
+        {generalFavorites.length === 0 ? <p style={{ color: COLORS.gray }}>No general favorites yet.</p> : generalFavorites.map(favoriteCard)}
+        <h3>Saved at specific stores</h3>
+        {storeFavorites.length === 0 ? <p style={{ color: COLORS.gray }}>No store-specific favorites yet — use “Save at this Store” while comparing.</p> : storeFavorites.map(favoriteCard)}
+      </> : <p>Log in to view saved products.</p>
 
-      case 'Restock Alert Settings': return favoriteBeingEdited ? <>
-        <p>Choose alerts for <strong>{getProduct(products, favoriteBeingEdited.productId)?.name}</strong> — {favoriteBeingEdited.storeId ? storeLabel(getStore(stores, favoriteBeingEdited.storeId)) : 'Any store'}.</p>
+      case 'Restock Alert Settings': return activeFavorite ? <>
+        <p>Choose alerts for <strong>{getProduct(products, activeFavorite.productId)?.name}</strong> — {activeFavorite.storeId ? storeLabel(getStore(stores, activeFavorite.storeId)) : 'Any store'}.</p>
         <div style={CARD_STYLE}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 650 }}>
-            <input type="checkbox" checked={!!alerts[favoriteBeingEdited.id]?.restock} onChange={() => toggleAlert(favoriteBeingEdited.id, 'restock')} /> Enable restock alerts
+            <input type="checkbox" checked={!!alertFor(activeFavorite.productId, activeFavorite.storeId, 'restock')?.enabled} onChange={() => toggleAlert(activeFavorite.productId, activeFavorite.storeId, 'restock')} /> Enable restock alerts
           </label>
           <div style={{ height: '14px' }} />
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 650 }}>
-            <input type="checkbox" checked={!!alerts[favoriteBeingEdited.id]?.priceChange} onChange={() => toggleAlert(favoriteBeingEdited.id, 'priceChange')} /> Enable price-change alerts
+            <input type="checkbox" checked={!!alertFor(activeFavorite.productId, activeFavorite.storeId, 'price_change')?.enabled} onChange={() => toggleAlert(activeFavorite.productId, activeFavorite.storeId, 'price_change')} /> Enable price-change alerts
           </label>
         </div>
-        <p>Preferences are saved in this browser for the demo. Notifications are not delivered yet.</p>
+        <p>Preferences save to your account. Notification delivery itself is not implemented yet.</p>
       </> : <p>Choose a saved product first to manage its alerts.</p>
 
-      case 'Report Product': return <>
-        <p>Submit a price, stock update, or correction. New reports are added without deleting earlier reports.</p>
+      case 'Report Product': return account ? <>
+        <p>Submit a price, stock update, or correction. Corrections are new reports — earlier submissions are always preserved.</p>
         <form style={FORM_STYLE} onSubmit={submitReport}>
           <Field label="Product"><select style={FIELD_STYLE} value={reportProductId} onChange={(e) => setReportProductId(e.target.value)} required>
             {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -355,21 +572,25 @@ function App() {
             <option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option>
           </select></Field>
           <Field label="Description (optional)"><textarea style={FIELD_STYLE} rows={3} value={reportDescription} onChange={(e) => setReportDescription(e.target.value)} placeholder="Where you saw the product or price tag" /></Field>
-          <Field label="Product or price-tag photo (optional demo selection)"><input style={FIELD_STYLE} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setReportPhoto(e.target.files?.[0]?.name || '')} /></Field>
-          {reportPhoto && <p>Selected: {reportPhoto}. Photo upload to the server is not implemented yet.</p>}
+          <Field label="Product or price-tag photo (optional)"><input style={FIELD_STYLE} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0])} /></Field>
+          {reportPhoto && <>
+            <img src={reportPhoto.dataUrl} alt="Selected report" style={{ maxWidth: '200px', borderRadius: '10px' }} />
+            <p style={{ color: COLORS.gray, margin: 0 }}>Attached: {reportPhoto.name}</p>
+          </>}
           <Action type="submit" variant="primary" disabled={submitting}>{submitting ? 'Submitting…' : 'Submit Community Report'}</Action>
         </form>
-      </>
+      </> : <p>Log in to submit a community report.</p>
 
       case 'Report Confirmation': return submittedReport ? <>
         <div style={CARD_STYLE}>
-          <h3>Report received — demo</h3>
+          <h3>Report received</h3>
+          <p><strong>Status:</strong> <StatusChip status={submittedReport.status} /> — awaiting employee review</p>
           <p><strong>Product:</strong> {getProduct(products, submittedReport.productId)?.name}</p>
           <p><strong>Store:</strong> {storeLabel(getStore(stores, submittedReport.storeId))}</p>
           <p><strong>Price:</strong> {money(submittedReport.price)}</p>
           <p><strong>Availability:</strong> {availabilityLabel(submittedReport.availability)}</p>
-          <p>Submitted: {displayDate(submittedReport.submittedAt)} · Awaiting employee verification</p>
-          {submittedReport.photoName && <p>Photo chosen: {submittedReport.photoName} (not uploaded)</p>}
+          <p><strong>Submitted:</strong> {displayDate(submittedReport.submittedAt)}</p>
+          {submittedReport.photoPreview && <img src={submittedReport.photoPreview} alt="Submitted report" style={{ maxWidth: '200px', borderRadius: '10px' }} />}
         </div>
         <div style={ROW_STYLE}>
           <Action onClick={() => { setProductId(submittedReport.productId); go('Compare Stores') }}>Compare Stores</Action>
@@ -378,28 +599,42 @@ function App() {
       </> : <p>No new report has been submitted in this session.</p>
 
       case 'Verify Reports': return <>
-        <p>Store employees can review reports for their approved store locations.</p>
-        {account.role === 'employee' ? <>
-          <p><strong>Demo employee:</strong> {account.name}</p>
+        <p>The Employee Dashboard lets approved store employees review and verify community-submitted reports for their store locations.</p>
+        {!account ? <>
+          <p><strong>Employee authentication required.</strong> Log in with an approved employee account to continue.</p>
+          <Action variant="primary" onClick={() => { setPendingPage('Verify Reports'); setLoginMode('login'); go('Log In') }}>Log In</Action>
+        </> : account.role === 'employee' ? <>
+          <p><strong>Employee:</strong> {account.name}</p>
           <p><strong>Approved locations:</strong> {account.approvedStores.map((id) => storeLabel(getStore(stores, id))).join(', ') || 'None'}</p>
-          <Action variant="primary" onClick={() => go('Review & Verify Reports')}>Review & Verify Reports</Action>
+          {account.approvedStores.length > 0
+            ? <Action variant="primary" onClick={() => go('Review & Verify Reports')}>Review & Verify Reports</Action>
+            : <p>Your account has no approved store associations yet.</p>}
         </> : <div style={CARD_STYLE}>
-          <p><strong>Employee-only demo screen.</strong> Select Casey Morgan or Taylor Brooks from the demo account menu to test it.</p>
+          <p><strong>Employee access only.</strong> Your account ({account.name}) is a shopper account. The Employee Dashboard requires an approved store-employee login.</p>
         </div>}
-        <p style={{ fontSize: '0.9rem' }}>Demo account switching is not real authentication. Server-side permissions will be required when we connect the API.</p>
       </>
 
-      case 'Review & Verify Reports': return account.role === 'employee' ? <>
-        <p>These reports belong to your approved store locations. Confirm reported availability only when accurate.</p>
-        {reports.filter((r) => account.approvedStores.includes(r.storeId)).length === 0 ? <p>No reports for your approved locations.</p> :
-          reports.filter((r) => account.approvedStores.includes(r.storeId)).slice().reverse().map((r) => <div key={r.id} style={CARD_STYLE}>
-            <h3 style={{ marginTop: 0 }}>{getProduct(products, r.productId)?.name} — {storeLabel(getStore(stores, r.storeId))}</h3>
-            <p>{money(r.price)} · {availabilityLabel(r.availability)} · {displayDate(r.submittedAt)}</p>
-            <p><strong>Reporter:</strong> {users.find((u) => u.id === r.userId)?.name} · <strong>Status:</strong> {r.status === 'verified' ? 'Verified' : 'Pending'}</p>
-            {r.description && <p><strong>Notes:</strong> {r.description}</p>}
-            {r.status !== 'verified' && <Action variant="primary" onClick={() => verifyReport(r.id)}>Verify Availability</Action>}
-          </div>)}
-      </> : <p>Employee access required. Return to Verify Reports and switch to a demo employee account.</p>
+      case 'Review & Verify Reports': {
+        if (!account || account.role !== 'employee') return <p>Employee access required. Log in through Verify Reports.</p>
+        const mine = reports.filter((r) => account.approvedStores.includes(r.storeId))
+        return <>
+          <p>Reports for your approved locations — newest first. Every report keeps its own submission timestamp so corrections stay visible alongside originals.</p>
+          {mine.length === 0 ? <p>No reports for your approved locations.</p> :
+            mine.map((r) => <div key={r.id} style={CARD_STYLE}>
+              <h3 style={{ marginTop: 0 }}>{getProduct(products, r.productId)?.name} — {storeLabel(getStore(stores, r.storeId))}</h3>
+              <p>{money(r.price)} · {availabilityLabel(r.availability)} · <StatusChip status={r.status} /></p>
+              <p><strong>Reporter:</strong> {r.reporterName ?? 'Unknown'} · <strong>Submitted:</strong> {displayDate(r.submittedAt)}</p>
+              {r.description && <p><strong>Notes:</strong> {r.description}</p>}
+              {r.photoUrl && <img src={r.photoUrl} alt="Submitted with report" style={{ maxWidth: '180px', borderRadius: '10px', display: 'block', marginBottom: '10px' }} />}
+              <Field label="Verification notes (optional)"><input style={FIELD_STYLE} type="text" value={notesDraft[r.id] || ''} onChange={(e) => setNotesDraft((prev) => ({ ...prev, [r.id]: e.target.value }))} placeholder="e.g. Confirmed on shelf" /></Field>
+              <div style={ROW_STYLE}>
+                {r.status !== 'verified' && <Action variant="primary" onClick={() => verifyReport(r.id, 'verified')}>Verify</Action>}
+                {r.status !== 'unverified' && <Action onClick={() => verifyReport(r.id, 'unverified')}>Mark Unverified</Action>}
+                {r.status !== 'pending' && <Action variant="outline" onClick={() => verifyReport(r.id, 'pending')}>Reset to Pending</Action>}
+              </div>
+            </div>)}
+        </>
+      }
 
       default: return <p>This screen is being prepared.</p>
     }
@@ -409,17 +644,16 @@ function App() {
     <header>
       <h1>SnackScout</h1>
       <p>Find snacks and drinks, compare community prices, and save your favorites.</p>
-      {users.length > 0 && <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-        <label htmlFor="demo-account" style={{ fontWeight: 650 }}>Demo account:</label>
-        <select id="demo-account" value={accountId} onChange={(e) => { setAccountId(e.target.value); setNotice(''); go('Home') }}
-          style={{ ...FIELD_STYLE, width: 'auto', maxWidth: '100%' }}>
-          {users.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
-        </select>
+      {authReady && <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+        {account ? <>
+          <span style={{ fontWeight: 650 }}>{account.name} <span style={{ color: COLORS.gray, fontWeight: 400 }}>({account.role})</span></span>
+          <Action variant="outline" onClick={logout}>Log Out</Action>
+        </> : <Action variant="primary" onClick={() => { setPendingPage(null); setLoginMode('login'); go('Log In') }}>Log In / Sign Up</Action>}
       </div>}
     </header>
     <section>
       <p style={{ fontSize: '0.82rem', color: COLORS.gray, margin: '0 0 18px' }}>
-        LIVE DATA — products, stores and reports load from the SnackScout API (Supabase). Demo account switching is not real authentication; favorites and alert toggles stay in this browser.
+        LIVE DATA — products, stores, ratings and reports load from the SnackScout API (Supabase). Favorites, alerts and report submission require login; employee verification is restricted to approved stores.
       </p>
       <h2>{page}</h2>
       {nav()}

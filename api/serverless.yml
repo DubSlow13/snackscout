@@ -16,8 +16,10 @@ frameworkVersion: '3'
 
 provider:
   name: aws
-  runtime: nodejs20.x
-  region: us-east-1
+  runtime: nodejs22.x
+  region: us-east-2
+  # Deploy needs credentials in the environment, e.g. after `aws login`:
+  #   eval "$(aws configure export-credentials --profile School --format env)"
   httpApi:
     cors: true
   environment:
