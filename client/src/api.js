@@ -79,7 +79,7 @@ export function mapFavorite(row) {
 export function mapAlert(row) {
   return {
     id: row.alert_id, productId: row.product_id, storeId: row.store_id ?? null,
-    type: row.alert_type, enabled: row.is_enabled,
+    type: row.alert_type, enabled: row.is_enabled, createdAt: row.created_at,
   }
 }
 
