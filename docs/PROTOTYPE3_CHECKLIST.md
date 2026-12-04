@@ -13,9 +13,12 @@ proof that the live database migration and all interactions have passed.
 
 1. In Supabase SQL Editor, run `db/01_schema.sql`, `db/02_seed.sql`,
    `db/03_spec3.sql`, then **`db/04_catalog.sql`** in order on a clean
-   demo database. If scripts 1–3 already ran, run only 04.
-2. `04_catalog.sql` is rerunnable and does not remove user-submitted
-   content. It supplies 15 additional snack/drink products, 30 sample reports
+   demo database. The existing live database already has 19 products and
+   27 reports (verified by read-only GitHub Actions checks on Dec 4, 2026);
+   **do not run 04 on the live instance**.
+2. `04_catalog.sql` is a reproducible demo data script for a **fresh** database,
+   not a migration to apply on the existing live database. It is rerunnable
+   on that fresh demo database and does not delete records. It supplies 15 additional snack/drink products, 30 sample reports
    across the existing four fictional branches, and examples of verified
    and unverified statuses. Pending remains the default for other reports.
 3. On a clean setup, expect at least 19 products, 35 reports, 8

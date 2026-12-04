@@ -1,9 +1,11 @@
 # SnackScout — Deployment Guide (Prototype 3)
 
 Before deploying, make sure the Supabase project is **unpaused** (free
-projects pause after ~7 days idle — restore from the dashboard) and has
-all four SQL files applied in order: `db/01_schema.sql`,
-`db/02_seed.sql`, `db/03_spec3.sql`, `db/04_catalog.sql`.
+projects may pause when idle) and its schema is up to date. A **fresh** demo
+project uses `db/01_schema.sql`, `db/02_seed.sql`, `db/03_spec3.sql`, then
+`db/04_catalog.sql` in order. **Do not apply `db/04_catalog.sql` to the
+existing live database**: it already contains an expanded catalog and reports,
+and the script would add additional fictional reports.
 
 Target architecture for the public deployment:
 

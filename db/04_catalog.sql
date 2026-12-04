@@ -1,5 +1,8 @@
 -- SnackScout Prototype 3: reproducible expanded demo catalog
--- Apply AFTER 01_schema.sql, 02_seed.sql, and 03_spec3.sql.
+-- Use ONLY when reproducing a new, clean demo database, AFTER
+-- 01_schema.sql, 02_seed.sql, and 03_spec3.sql.
+-- Do NOT run against the existing live database, which already contains
+-- an expanded catalog and user/community reports: this adds fictional reports.
 -- Safe to rerun: products are matched by name+brand and reports/verification
 -- rows use stable UUID primary keys. All stores and users are fictional.
 -- This is a seed/data migration; it does not change schema or delete user data.

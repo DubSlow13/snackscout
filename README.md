@@ -47,8 +47,10 @@ You can also create your own shopper account from the Log In screen.
 ## Prerequisites
 
 - Node.js 18+ and npm
-- A Supabase project initialized with `db/01_schema.sql`,
-  `db/02_seed.sql`, `db/03_spec3.sql`, and `db/04_catalog.sql` (run in order in the SQL Editor)
+- A Supabase project: for a **new/demo** database, initialize with
+  `db/01_schema.sql`, `db/02_seed.sql`, `db/03_spec3.sql`, and
+  `db/04_catalog.sql` (run in order in the SQL Editor). **Do not run**
+  the additional demo-seed script against the existing live database.
 
 ## Running locally
 
