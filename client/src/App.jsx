@@ -6,17 +6,17 @@ import { api, setSession, hasSession } from './api.js'
 // favorites, alerts, and report submission require an account. Employees
 // verify reports only for their approved store locations (enforced by the API).
 
-const COLORS = { green: '#17684e', light: '#e5f6ec', ink: '#24342d', gray: '#607068', line: '#d7e3db' }
+const COLORS = { accent: '#ff8a3d', accentSoft: 'rgba(255,138,61,0.12)', text: '#eef2f8', muted: '#98a3b4', line: '#2a3243' }
 const FORM_STYLE = { display: 'grid', gap: '12px', maxWidth: '580px', marginTop: '16px' }
-const FIELD_STYLE = { width: '100%', padding: '12px', fontSize: '16px', border: `1px solid ${COLORS.line}`, borderRadius: '10px', background: 'white', color: COLORS.ink }
-const CARD_STYLE = { background: '#f4f7f5', padding: '22px', borderLeft: '5px solid #23946c', borderRadius: '14px', marginBottom: '14px' }
+const FIELD_STYLE = { width: '100%', padding: '12px', fontSize: '16px', border: `1px solid ${COLORS.line}`, borderRadius: '10px', background: '#0f1420', color: COLORS.text }
+const CARD_STYLE = { background: '#1a2130', padding: '22px', border: `1px solid ${COLORS.line}`, borderLeft: '5px solid #ff7a1a', borderRadius: '16px', marginBottom: '14px', boxShadow: '0 8px 24px rgba(0,0,0,0.35)' }
 const ROW_STYLE = { display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', margin: '16px 0 24px' }
 
 // Report verification statuses — red / yellow / green per the Level 3 spec.
 const STATUS = {
-  unverified: { label: 'Unverified', bg: '#fdecea', fg: '#b3261e' },
-  pending: { label: 'Pending', bg: '#fff4d6', fg: '#8a6d00' },
-  verified: { label: 'Verified', bg: '#e5f6ec', fg: '#17684e' },
+  unverified: { label: 'Unverified', bg: 'rgba(255,92,92,0.14)', fg: '#ff8f8f' },
+  pending: { label: 'Pending', bg: 'rgba(255,196,66,0.14)', fg: '#ffcf6b' },
+  verified: { label: 'Verified', bg: 'rgba(74,222,143,0.14)', fg: '#5ee6a0' },
 }
 
 // Default distance reference when geolocation is unavailable/denied:
@@ -63,8 +63,8 @@ function Action({ children, onClick, type = 'button', variant = 'soft', disabled
       onClick={onClick}
       disabled={disabled}
       style={{
-        background: variant === 'primary' ? COLORS.green : variant === 'outline' ? 'white' : COLORS.light,
-        color: variant === 'primary' ? 'white' : COLORS.green,
+        background: variant === 'primary' ? 'linear-gradient(135deg, #ff7a1a, #ff3d68)' : variant === 'outline' ? 'transparent' : 'rgba(255,138,61,0.10)',
+        color: variant === 'primary' ? 'white' : variant === 'outline' ? '#dfe6f0' : '#ffab5e',
         border: variant === 'outline' ? `1px solid ${COLORS.line}` : '1px solid transparent',
         padding: '12px 18px', borderRadius: '11px', fontSize: '1rem',
         opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'pointer', minHeight: '46px'
@@ -83,8 +83,8 @@ function StatusChip({ status }) {
 }
 
 function Rating({ store }) {
-  if (!store || store.rating === null) return <span style={{ color: COLORS.gray }}>No ratings yet</span>
-  return <span title={`${store.ratingCount} community rating(s)`}>★ {store.rating.toFixed(1)} <span style={{ color: COLORS.gray, fontWeight: 400 }}>({store.ratingCount})</span></span>
+  if (!store || store.rating === null) return <span style={{ color: COLORS.muted }}>No ratings yet</span>
+  return <span title={`${store.ratingCount} community rating(s)`}><span style={{ color: '#ffc233' }}>★</span> {store.rating.toFixed(1)} <span style={{ color: COLORS.muted, fontWeight: 400 }}>({store.ratingCount})</span></span>
 }
 
 function App() {
@@ -405,7 +405,7 @@ function App() {
           <Action onClick={() => openReport(productId)}>Report Product</Action>
           <Action onClick={() => go('Verify Reports')}>Verify Reports</Action>
         </nav>
-        {!account && <p style={{ marginTop: '18px', color: COLORS.gray }}>You can browse and compare without an account. Log in to save products, set alerts, and submit reports.</p>}
+        {!account && <p style={{ marginTop: '18px', color: COLORS.muted }}>You can browse and compare without an account. Log in to save products, set alerts, and submit reports.</p>}
       </>
 
       case 'Log In': return <>
@@ -452,17 +452,17 @@ function App() {
             onTouchStart={(e) => { swipeStart.current = e.touches[0].clientX }}
             onTouchEnd={(e) => { if (swipeStart.current !== null) swipe(e.changedTouches[0].clientX - swipeStart.current); swipeStart.current = null }}
           >
-            <div style={{ ...CARD_STYLE, borderLeft: 'none', textAlign: 'center', background: 'white', border: `1px solid ${COLORS.line}` }}>
-              <img src={p.image} alt={p.name} style={{ width: '220px', maxWidth: '80%', borderRadius: '12px', display: 'block', margin: '0 auto 14px' }} />
+            <div style={{ ...CARD_STYLE, borderLeft: `1px solid ${COLORS.line}`, textAlign: 'center' }}>
+              <img src={p.image} alt={p.name} style={{ width: '220px', maxWidth: '80%', borderRadius: '12px', display: 'block', margin: '0 auto 14px', boxShadow: '0 10px 28px rgba(0,0,0,0.45)' }} />
               <h3 style={{ margin: '0 0 6px' }}>{p.name}</h3>
-              <p style={{ color: COLORS.gray, margin: '0 0 4px' }}>{p.brand} · {p.flavor}</p>
-              <p style={{ color: COLORS.gray, margin: '0 0 14px' }}>{p.category}</p>
+              <p style={{ color: COLORS.muted, margin: '0 0 4px' }}>{p.brand} · {p.flavor}</p>
+              <p style={{ color: COLORS.muted, margin: '0 0 14px' }}>{p.category}</p>
               <Action variant="primary" onClick={() => openProduct(p.id)}>View Product Details</Action>
             </div>
           </div>
           <div style={{ ...ROW_STYLE, justifyContent: 'center' }}>
             <Action variant="outline" disabled={idx === 0} onClick={() => setCardIndex(idx - 1)}>‹ Previous</Action>
-            <span style={{ alignSelf: 'center', color: COLORS.gray }}>Card {idx + 1} of {filteredProducts.length}</span>
+            <span style={{ alignSelf: 'center', color: COLORS.muted }}>Card {idx + 1} of {filteredProducts.length}</span>
             <Action variant="outline" disabled={idx === filteredProducts.length - 1} onClick={() => setCardIndex(idx + 1)}>Next ›</Action>
           </div>
         </>
@@ -506,7 +506,7 @@ function App() {
           </label>
           {sortBy.startsWith('distance') && <div style={ROW_STYLE}>
             <Action variant="outline" onClick={useMyLocation} disabled={locating}>{locating ? 'Locating…' : 'Use my location'}</Action>
-            <span style={{ color: COLORS.gray }}>Distances from {origin.label}</span>
+            <span style={{ color: COLORS.muted }}>Distances from {origin.label}</span>
           </div>}
         </div>
         {latestForProduct.length === 0 ? <p>No {inStockOnly ? 'in-stock ' : ''}store reports yet. Submit the first one!</p> :
@@ -523,8 +523,8 @@ function App() {
                 <p><strong>Distance:</strong> {milesBetween(origin, store).toFixed(1)} miles from {origin.label}</p>
                 {r.photoUrl && <img src={r.photoUrl} alt="Reported product" style={{ maxWidth: '180px', borderRadius: '10px', display: 'block', marginTop: '8px' }} />}
                 {history.length > 0 && <details style={{ marginTop: '6px' }}>
-                  <summary style={{ cursor: 'pointer', color: COLORS.gray }}>Report history ({history.length} earlier)</summary>
-                  {history.map((h) => <p key={h.id} style={{ margin: '6px 0 0', color: COLORS.gray, fontSize: '0.9rem' }}>
+                  <summary style={{ cursor: 'pointer', color: COLORS.muted }}>Report history ({history.length} earlier)</summary>
+                  {history.map((h) => <p key={h.id} style={{ margin: '6px 0 0', color: COLORS.muted, fontSize: '0.9rem' }}>
                     {money(h.price)} · {availabilityLabel(h.availability)} · {displayDate(h.submittedAt)} · <StatusChip status={h.status} />
                   </p>)}
                 </details>}
@@ -541,9 +541,9 @@ function App() {
       case 'Saved Products': return account ? <>
         <p>Your saved products — general favorites and products saved at specific stores.</p>
         <h3>General favorites</h3>
-        {generalFavorites.length === 0 ? <p style={{ color: COLORS.gray }}>No general favorites yet.</p> : generalFavorites.map(favoriteCard)}
+        {generalFavorites.length === 0 ? <p style={{ color: COLORS.muted }}>No general favorites yet.</p> : generalFavorites.map(favoriteCard)}
         <h3>Saved at specific stores</h3>
-        {storeFavorites.length === 0 ? <p style={{ color: COLORS.gray }}>No store-specific favorites yet — use “Save at this Store” while comparing.</p> : storeFavorites.map(favoriteCard)}
+        {storeFavorites.length === 0 ? <p style={{ color: COLORS.muted }}>No store-specific favorites yet — use “Save at this Store” while comparing.</p> : storeFavorites.map(favoriteCard)}
       </> : <p>Log in to view saved products.</p>
 
       case 'Restock Alert Settings': return activeFavorite ? <>
@@ -577,7 +577,7 @@ function App() {
           <Field label="Product or price-tag photo (optional)"><input style={FIELD_STYLE} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0])} /></Field>
           {reportPhoto && <>
             <img src={reportPhoto.dataUrl} alt="Selected report" style={{ maxWidth: '200px', borderRadius: '10px' }} />
-            <p style={{ color: COLORS.gray, margin: 0 }}>Attached: {reportPhoto.name}</p>
+            <p style={{ color: COLORS.muted, margin: 0 }}>Attached: {reportPhoto.name}</p>
           </>}
           <Action type="submit" variant="primary" disabled={submitting}>{submitting ? 'Submitting…' : 'Submit Community Report'}</Action>
         </form>
@@ -648,18 +648,18 @@ function App() {
       <p>Find snacks and drinks, compare community prices, and save your favorites.</p>
       {authReady && <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
         {account ? <>
-          <span style={{ fontWeight: 650 }}>{account.name} <span style={{ color: COLORS.gray, fontWeight: 400 }}>({account.role})</span></span>
+          <span style={{ fontWeight: 650 }}>{account.name} <span style={{ color: COLORS.muted, fontWeight: 400 }}>({account.role})</span></span>
           <Action variant="outline" onClick={logout}>Log Out</Action>
         </> : <Action variant="primary" onClick={() => { setPendingPage(null); setLoginMode('login'); go('Log In') }}>Log In / Sign Up</Action>}
       </div>}
     </header>
     <section>
-      <p style={{ fontSize: '0.82rem', color: COLORS.gray, margin: '0 0 18px' }}>
+      <p style={{ fontSize: '0.82rem', color: COLORS.muted, margin: '0 0 18px' }}>
         LIVE DATA — products, stores, ratings and reports load from the SnackScout API (Supabase). Favorites, alerts and report submission require login; employee verification is restricted to approved stores.
       </p>
       <h2>{page}</h2>
       {nav()}
-      {notice && <p role="status" style={{ padding: '12px', background: COLORS.light, borderRadius: '9px', color: COLORS.green }}>{notice}</p>}
+      {notice && <p role="status" style={{ padding: '12px', background: COLORS.accentSoft, borderRadius: '9px', color: COLORS.accent }}>{notice}</p>}
       {loading ? <p>Loading SnackScout data…</p>
         : loadError ? <div style={CARD_STYLE}>
           <p><strong>Could not reach the SnackScout API.</strong> {loadError}</p>

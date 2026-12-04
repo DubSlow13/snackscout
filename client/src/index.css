@@ -1,5 +1,6 @@
-
 /* SnackScout - Global Styles */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap');
 
 * {
   box-sizing: border-box;
@@ -8,9 +9,18 @@
 body {
   margin: 0;
   min-width: 320px;
-  font-family: system-ui, -apple-system, sans-serif;
-  background-color: #f4f7f5;
-  color: #24342d;
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  background-color: #0b0e14;
+  background-image:
+    radial-gradient(900px 500px at 88% -12%, rgba(255, 61, 104, 0.14), transparent 60%),
+    radial-gradient(800px 520px at -12% 18%, rgba(255, 122, 26, 0.10), transparent 55%);
+  background-attachment: fixed;
+  color: #eef2f8;
+}
+
+::selection {
+  background: #ff7a1a;
+  color: #ffffff;
 }
 
 /* Main layout */
@@ -24,45 +34,68 @@ main {
 /* SnackScout header */
 
 header {
-  background: linear-gradient(135deg, #125b43, #23946c);
+  background:
+    radial-gradient(circle at 90% 18%, rgba(255, 255, 255, 0.18) 0 7px, transparent 8px),
+    radial-gradient(circle at 80% 72%, rgba(255, 255, 255, 0.12) 0 4px, transparent 5px),
+    radial-gradient(circle at 96% 78%, rgba(255, 255, 255, 0.10) 0 5px, transparent 6px),
+    linear-gradient(115deg, #3b1057 0%, #c62b63 52%, #ff7a1a 100%);
   color: white;
   padding: 48px;
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 44px rgba(198, 43, 99, 0.28);
 }
 
 header h1 {
-  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  font-weight: 800;
   margin: 0 0 12px;
-  letter-spacing: -1.5px;
+  letter-spacing: -2px;
 }
 
 header p {
-  font-size: 1.1rem;
+  font-size: 1.12rem;
   line-height: 1.6;
-  max-width: 650px;
+  max-width: 660px;
   margin: 0;
-  color: #e3f5ed;
+  color: #ffe9d6;
 }
 
 /* Page content */
 
 section {
-  background: white;
+  background: #141926;
   margin-top: 28px;
   padding: 36px;
-  border-radius: 20px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
 }
 
 section h2 {
-  font-size: 1.8rem;
+  font-size: 1.9rem;
   margin: 0 0 12px;
+  letter-spacing: -0.5px;
+}
+
+section h3 {
+  letter-spacing: -0.3px;
 }
 
 section p {
-  color: #607068;
+  color: #a9b3c4;
   line-height: 1.6;
+}
+
+section strong {
+  color: #dfe6f0;
+}
+
+section code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.9em;
 }
 
 /* Home navigation */
@@ -75,36 +108,62 @@ nav {
 }
 
 button {
-  background: #e5f6ec;
-  color: #145c43;
-  border: 2px solid transparent;
+  background: rgba(255, 138, 61, 0.10);
+  color: #ffab5e;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 14px;
   padding: 20px;
   font-size: 1rem;
   font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 nav button {
   min-height: 110px;
-  font-size: 1.1rem;
+  font-size: 1.12rem;
 }
 
-button:hover {
-  background: #c9edd9;
-  border-color: #23946c;
+button:hover:not(:disabled) {
   transform: translateY(-2px);
+  border-color: #ff7a1a;
+  box-shadow: 0 10px 26px rgba(255, 90, 50, 0.22);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 button:focus-visible {
-  outline: 3px solid #d59b26;
+  outline: 3px solid #ffc233;
   outline-offset: 3px;
 }
 
 section > button {
   padding: 12px 20px;
   margin-bottom: 20px;
+}
+
+/* Form fields on dark surfaces */
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  color-scheme: dark;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(255, 194, 51, 0.5);
+  outline-offset: 1px;
+  border-color: #ff7a1a;
+}
+
+details summary {
+  font-weight: 600;
 }
 
 /* Mobile-friendly layout */
@@ -130,5 +189,3 @@ section > button {
     min-height: 75px;
   }
 }
-
-
