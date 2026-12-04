@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="OREO Original">
+  <rect width="400" height="400" fill="#e8effa"/>
+  <g transform="rotate(-5 200 210)">
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#0057a8"/>
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#fff" opacity="0.07"/>
+    <rect x="95" y="60" width="210" height="26" rx="13" fill="#003e78"/>
+    <rect x="95" y="324" width="210" height="26" rx="13" fill="#003e78"/>
+    <circle cx="176" cy="185" r="24" fill="#2b1d13"/><circle cx="224" cy="185" r="24" fill="#2b1d13"/><circle cx="176" cy="185" r="14" fill="#4a3423"/><circle cx="224" cy="185" r="14" fill="#4a3423"/><rect x="152" y="215" width="96" height="14" rx="7" fill="#ffffff" opacity="0.9"/>
+    <text x="200" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="30" fill="#fff">OREO</text>
+    <text x="200" y="312" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" fill="#fff" opacity="0.9">Original</text>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="SKITTLES">
+  <rect width="400" height="400" fill="#fbeaea"/>
+  <polygon points="78,200 138,158 138,242" fill="#a51515"/>
+  <polygon points="322,200 262,158 262,242" fill="#a51515"/>
+  <rect x="132" y="150" width="136" height="100" rx="16" fill="#d92323"/>
+  <rect x="132" y="150" width="136" height="30" rx="15" fill="#a51515"/>
+  <path d="M162 200 a38 38 0 0 1 76 0" stroke="#f7a11b" stroke-width="7" fill="none"/><path d="M170 200 a30 30 0 0 1 60 0" stroke="#f7e03a" stroke-width="7" fill="none"/><path d="M178 200 a22 22 0 0 1 44 0" stroke="#35a34e" stroke-width="7" fill="none"/>
+  <text x="200" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="#fff">SKITTLES</text>
+</svg>

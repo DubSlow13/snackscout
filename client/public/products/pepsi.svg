@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="PEPSI Original">
+  <rect width="400" height="400" fill="#e8eef8"/>
+  <g transform="rotate(4 200 210)">
+    <rect x="140" y="52" width="120" height="300" rx="20" fill="#004b93"/>
+    <rect x="140" y="52" width="42" height="300" rx="20" fill="#000" opacity="0.28"/>
+    <ellipse cx="200" cy="58" rx="60" ry="12" fill="#c8ccd4"/>
+    <ellipse cx="200" cy="56" rx="52" ry="8" fill="#8f959d"/>
+    <circle cx="200" cy="200" r="44" fill="#fff"/><path d="M156 200 a44 44 0 0 1 88 0" fill="#e0332a"/><path d="M158 205 q21 -18 42 0 q21 18 42 -2" stroke="#e0332a" stroke-width="12" fill="none"/>
+    <text x="200" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="26" fill="#fff">PEPSI</text>
+    <text x="200" y="326" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#fff" opacity="0.85">Original</text>
+    <rect x="140" y="330" width="120" height="22" rx="11" fill="#000" opacity="0.25"/>
+  </g>
+</svg>

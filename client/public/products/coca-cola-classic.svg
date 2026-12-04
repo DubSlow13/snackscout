@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Coca-Cola Classic">
+  <rect width="400" height="400" fill="#fae8e8"/>
+  <g transform="rotate(4 200 210)">
+    <rect x="140" y="52" width="120" height="300" rx="20" fill="#e61a27"/>
+    <rect x="140" y="52" width="42" height="300" rx="20" fill="#000" opacity="0.28"/>
+    <ellipse cx="200" cy="58" rx="60" ry="12" fill="#c8ccd4"/>
+    <ellipse cx="200" cy="56" rx="52" ry="8" fill="#8f959d"/>
+    <path d="M140 200 q60 -34 120 0" stroke="#fff" stroke-width="10" fill="none"/><path d="M140 218 q60 -30 120 0" stroke="#fff" stroke-width="6" fill="none" opacity="0.7"/>
+    <text x="200" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="26" fill="#fff">Coca-Cola</text>
+    <text x="200" y="326" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#fff" opacity="0.85">Classic</text>
+    <rect x="140" y="330" width="120" height="22" rx="11" fill="#000" opacity="0.25"/>
+  </g>
+</svg>

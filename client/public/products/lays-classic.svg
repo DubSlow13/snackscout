@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="LAY&#39;S Classic">
+  <rect width="400" height="400" fill="#fdf6e0"/>
+  <g transform="rotate(-5 200 210)">
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#f6c811"/>
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#fff" opacity="0.07"/>
+    <rect x="95" y="60" width="210" height="26" rx="13" fill="#c79a00"/>
+    <rect x="95" y="324" width="210" height="26" rx="13" fill="#c79a00"/>
+    <circle cx="200" cy="185" r="46" fill="#d8232a"/><circle cx="200" cy="185" r="30" fill="#f6c811" opacity="0.25"/><text x="200" y="196" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="30" fill="#ffffff">Lay&#39;s</text>
+    <text x="200" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="30" fill="#fff">LAY&#39;S</text>
+    <text x="200" y="312" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" fill="#fff" opacity="0.9">Classic</text>
+  </g>
+</svg>

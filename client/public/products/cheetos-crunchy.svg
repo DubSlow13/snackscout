@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="CHEETOS Crunchy">
+  <rect width="400" height="400" fill="#fdf0e3"/>
+  <g transform="rotate(-5 200 210)">
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#f26a1b"/>
+    <rect x="95" y="60" width="210" height="290" rx="18" fill="#fff" opacity="0.07"/>
+    <rect x="95" y="60" width="210" height="26" rx="13" fill="#b34700"/>
+    <rect x="95" y="324" width="210" height="26" rx="13" fill="#b34700"/>
+    <path d="M160 170 q40 -30 80 0 q-16 46 -40 46 q-24 0 -40 -46z" fill="#f7b538"/><circle cx="178" cy="186" r="7" fill="#b34700" opacity="0.5"/><circle cx="200" cy="196" r="7" fill="#b34700" opacity="0.5"/><circle cx="222" cy="186" r="7" fill="#b34700" opacity="0.5"/>
+    <text x="200" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="30" fill="#fff">CHEETOS</text>
+    <text x="200" y="312" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" fill="#fff" opacity="0.9">Crunchy</text>
+  </g>
+</svg>

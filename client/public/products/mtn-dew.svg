@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="MTN DEW Original">
+  <rect width="400" height="400" fill="#e6f4e2"/>
+  <g transform="rotate(4 200 210)">
+    <rect x="140" y="52" width="120" height="300" rx="20" fill="#1d8a3c"/>
+    <rect x="140" y="52" width="42" height="300" rx="20" fill="#000" opacity="0.28"/>
+    <ellipse cx="200" cy="58" rx="60" ry="12" fill="#c8ccd4"/>
+    <ellipse cx="200" cy="56" rx="52" ry="8" fill="#8f959d"/>
+    <polygon points="200,120 232,240 168,240" fill="#f7e03a"/><polygon points="200,150 220,232 180,232" fill="#1d8a3c"/>
+    <text x="200" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="26" fill="#fff">MTN DEW</text>
+    <text x="200" y="326" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#fff" opacity="0.85">Original</text>
+    <rect x="140" y="330" width="120" height="22" rx="11" fill="#000" opacity="0.25"/>
+  </g>
+</svg>

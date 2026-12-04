@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="M&amp;M&#39;S">
+  <rect width="400" height="400" fill="#f2ebe4"/>
+  <polygon points="78,200 138,158 138,242" fill="#4a2d16"/>
+  <polygon points="322,200 262,158 262,242" fill="#4a2d16"/>
+  <rect x="132" y="150" width="136" height="100" rx="16" fill="#6b4423"/>
+  <rect x="132" y="150" width="136" height="30" rx="15" fill="#4a2d16"/>
+  <circle cx="200" cy="195" r="22" fill="#f7941e"/><text x="200" y="204" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="26" fill="#ffffff">m</text>
+  <text x="200" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="#fff">M&amp;M&#39;S</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="SOUR PATCH">
+  <rect width="400" height="400" fill="#eef7e6"/>
+  <polygon points="78,200 138,158 138,242" fill="#4f8f28"/>
+  <polygon points="322,200 262,158 262,242" fill="#4f8f28"/>
+  <rect x="132" y="150" width="136" height="100" rx="16" fill="#79c043"/>
+  <rect x="132" y="150" width="136" height="30" rx="15" fill="#4f8f28"/>
+  <circle cx="200" cy="196" r="20" fill="#f7e03a"/><circle cx="193" cy="192" r="3" fill="#3d3d3d"/><circle cx="207" cy="192" r="3" fill="#3d3d3d"/><path d="M192 203 q8 6 16 0" stroke="#3d3d3d" stroke-width="3" fill="none"/>
+  <text x="200" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="#fff">SOUR PATCH</text>
+</svg>
