@@ -48,7 +48,7 @@ You can also create your own shopper account from the Log In screen.
 
 - Node.js 18+ and npm
 - A Supabase project initialized with `db/01_schema.sql`,
-  `db/02_seed.sql`, and `db/03_spec3.sql` (run in order in the SQL Editor)
+  `db/02_seed.sql`, `db/03_spec3.sql`, and `db/04_catalog.sql` (run in order in the SQL Editor)
 
 ## Running locally
 
@@ -92,7 +92,7 @@ The React frontend is hosted on AWS Amplify; its API calls go to an
 independently running AWS Lambda + API Gateway backend
 (`https://nc6u169mg9.execute-api.us-east-2.amazonaws.com`), which talks to
 the live Supabase database. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
-for how it's wired and how to redeploy.
+for how it's wired and how to redeploy. The [Prototype 3 checklist](docs/PROTOTYPE3_CHECKLIST.md) covers reproducible setup and acceptance checks.
 
 The API runs both locally (`npm run dev`) and as an AWS Lambda function
 (`api/serverless.yml`, `serverless-http` adapter). The frontend build reads

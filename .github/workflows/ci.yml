@@ -1,0 +1,44 @@
+name: Prototype 3 checks
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            api/package-lock.json
+      - name: Install and build frontend
+        run: |
+          npm ci --prefix client
+          npm run build --prefix client
+      - name: Install and syntax-check API
+        run: |
+          npm ci --prefix api
+          node --check api/index.js
+      - name: Check smoke-test shell syntax
+        run: bash -n tests/smoke.sh
+      - name: Check API health without database credentials
+        run: |
+          PORT=3101 node api/index.js > /tmp/snackscout-api-test.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3101/api/health > /tmp/snackscout-health.json; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q '"status":"ok"' /tmp/snackscout-health.json
+          grep -q '"database":"not configured"' /tmp/snackscout-health.json
