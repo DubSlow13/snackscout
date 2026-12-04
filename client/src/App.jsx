@@ -644,14 +644,42 @@ function App() {
 
   return <main>
     <header>
-      <h1>SnackScout</h1>
-      <p>Find snacks and drinks, compare community prices, and save your favorites.</p>
-      {authReady && <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-        {account ? <>
-          <span style={{ fontWeight: 650 }}>{account.name} <span style={{ color: COLORS.muted, fontWeight: 400 }}>({account.role})</span></span>
-          <Action variant="outline" onClick={logout}>Log Out</Action>
-        </> : <Action variant="primary" onClick={() => { setPendingPage(null); setLoginMode('login'); go('Log In') }}>Log In / Sign Up</Action>}
-      </div>}
+      <div className="header-copy">
+        <h1>SnackScout</h1>
+        <p>Find snacks and drinks, compare community prices, and save your favorites.</p>
+        {authReady && <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+          {account ? <>
+            <span style={{ fontWeight: 650 }}>{account.name} <span style={{ color: COLORS.muted, fontWeight: 400 }}>({account.role})</span></span>
+            <Action variant="outline" onClick={logout}>Log Out</Action>
+          </> : <Action variant="primary" onClick={() => { setPendingPage(null); setLoginMode('login'); go('Log In') }}>Log In / Sign Up</Action>}
+        </div>}
+      </div>
+      <svg className="header-logo" viewBox="0 0 120 120" role="img" aria-label="SnackScout logo — cookie with a bite taken out">
+        <defs>
+          <linearGradient id="cookieGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f9d68a" />
+            <stop offset="1" stopColor="#e8a94e" />
+          </linearGradient>
+          <mask id="cookieBites">
+            <rect width="120" height="120" fill="white" />
+            <circle cx="102" cy="34" r="17" fill="black" />
+            <circle cx="110" cy="62" r="14" fill="black" />
+            <circle cx="100" cy="88" r="11" fill="black" />
+          </mask>
+        </defs>
+        <g mask="url(#cookieBites)">
+          <circle cx="58" cy="60" r="46" fill="url(#cookieGrad)" />
+          <circle cx="42" cy="40" r="6.5" fill="#5e3a1c" />
+          <circle cx="70" cy="46" r="5.5" fill="#5e3a1c" />
+          <circle cx="34" cy="66" r="5" fill="#6b4226" />
+          <circle cx="58" cy="72" r="6" fill="#5e3a1c" />
+          <circle cx="44" cy="92" r="5" fill="#6b4226" />
+          <circle cx="76" cy="86" r="4.5" fill="#5e3a1c" />
+          <circle cx="80" cy="60" r="4" fill="#6b4226" />
+        </g>
+        <circle cx="106" cy="18" r="4" fill="#f9d68a" />
+        <circle cx="114" cy="46" r="3" fill="#e8a94e" />
+      </svg>
     </header>
     <section>
       <p style={{ fontSize: '0.82rem', color: COLORS.muted, margin: '0 0 18px' }}>
