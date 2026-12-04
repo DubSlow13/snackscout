@@ -58,3 +58,11 @@ jobs:
             curl -fLsS --max-time 20 "$API_URL/api/$path" -o "/tmp/snackscout-live-$path.json"
             node -e "const p=require('/tmp/snackscout-live-$path.json');if(!Array.isArray(p)||!p.length)process.exit(1);console.log('$path: '+p.length+' rows')"
           done
+
+      - name: Production dependency security audit (informational)
+        continue-on-error: true
+        run: |
+          failed=0
+          npm audit --prefix client --omit=dev --audit-level=high || failed=1
+          npm audit --prefix api --omit=dev --audit-level=high || failed=1
+          exit "$failed"
