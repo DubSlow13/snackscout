@@ -42,3 +42,19 @@ jobs:
           done
           grep -q '"status":"ok"' /tmp/snackscout-health.json
           grep -q '"database":"not configured"' /tmp/snackscout-health.json
+
+      - name: Read-only live deployment checks (informational)
+        continue-on-error: true
+        run: |
+          set -e
+          CLIENT_URL=https://main.d39hdrwy67cf5f.amplifyapp.com
+          API_URL=https://nc6u169mg9.execute-api.us-east-2.amazonaws.com
+          curl -fLsS --max-time 20 "$CLIENT_URL" -o /tmp/snackscout-live.html
+          grep -qi 'SnackScout' /tmp/snackscout-live.html
+          curl -fLsS --max-time 20 "$API_URL/api/health" -o /tmp/snackscout-live-health.json
+          cat /tmp/snackscout-live-health.json
+          node -e "const h=require('/tmp/snackscout-live-health.json');if(h.status!=='ok'||h.database!=='configured') process.exit(1)"
+          for path in products stores reports; do
+            curl -fLsS --max-time 20 "$API_URL/api/$path" -o "/tmp/snackscout-live-$path.json"
+            node -e "const p=require('/tmp/snackscout-live-$path.json');if(!Array.isArray(p)||!p.length)process.exit(1);console.log('$path: '+p.length+' rows')"
+          done
