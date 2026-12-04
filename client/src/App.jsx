@@ -179,11 +179,13 @@ function App() {
   const selectedProduct = getProduct(products, productId)
   const generalFavorites = favorites.filter((f) => !f.storeId)
   const storeFavorites = favorites.filter((f) => f.storeId)
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(query.trim().toLowerCase())
-    && (!brand || p.brand === brand)
-    && (!category || p.category === category)
-  )
+  const filteredProducts = products.filter((p) => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const haystack = `${p.name} ${p.brand}`.toLowerCase()
+    return terms.every((t) => haystack.includes(t))
+      && (!brand || p.brand === brand)
+      && (!category || p.category === category)
+  })
 
   // alert prefs keyed by product+store for quick lookup
   const alertFor = (productIdKey, storeIdKey, type) =>

@@ -250,10 +250,15 @@ app.get('/api/health', (req, res) => {
 })
 
 // GET /api/products?search=<name>&brand=<brand>&category=<category>
+// Search matches every whitespace-separated term against name OR brand so
+// queries like "mt dew" or "mountain" still find "Mtn Dew".
 app.get('/api/products', requireDb, async (req, res) => {
   let query = supabase.from('products').select('*').order('name')
   const { search, brand, category } = req.query
-  if (search) query = query.ilike('name', `%${search}%`)
+  if (search) {
+    const terms = String(search).trim().split(/\s+/).map((t) => t.replace(/[^a-zA-Z0-9&'-]/g, '')).filter(Boolean)
+    for (const t of terms) query = query.or(`name.ilike.%${t}%,brand.ilike.%${t}%`)
+  }
   if (brand) query = query.eq('brand', brand)
   if (category) query = query.eq('category', category)
   const { data, error } = await query
