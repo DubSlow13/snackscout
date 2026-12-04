@@ -506,7 +506,7 @@ function App() {
         }
         const idx = Math.min(cardIndex, filteredProducts.length - 1)
         const p = filteredProducts[idx]
-        const swipe = (dx) => { if (dx > 40 && idx < filteredProducts.length - 1) setCardIndex(idx + 1); if (dx < -40 && idx > 0) setCardIndex(idx - 1) }
+        const swipe = (dx) => { if (dx < -40 && idx < filteredProducts.length - 1) setCardIndex(idx + 1); if (dx > 40 && idx > 0) setCardIndex(idx - 1) }
         return <>
           <p>{filteredProducts.length} matching product(s) — swipe or use the arrows to browse.</p>
           <div
@@ -760,6 +760,14 @@ function App() {
         LIVE DATA — products, stores, ratings and reports load from the SnackScout API (Supabase). Favorites, alerts and report submission require login; employee verification is restricted to approved stores.
       </p>
       <h2>{page}</h2>
+      {page !== 'Home' && <div role="navigation" aria-label="Quick navigation to major sections" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', margin: '14px 0 20px', paddingBottom: '14px', borderBottom: `1px solid ${COLORS.line}` }}>
+        <span style={{ color: COLORS.muted, fontSize: '0.9rem', marginRight: '4px' }}>Go to:</span>
+        <Action variant="outline" onClick={() => go('Home')}>Home</Action>
+        <Action variant="outline" onClick={() => go('Find Products')}>Find Products</Action>
+        <Action variant="outline" onClick={() => goAccountPage('Saved Products')}>Saved Products</Action>
+        <Action variant="outline" onClick={() => openReport(productId)}>Report Product</Action>
+        <Action variant="outline" onClick={() => go('Verify Reports')}>Verify Reports</Action>
+      </div>}
       {nav()}
       {notice && <p role="status" style={{ padding: '12px', background: COLORS.accentSoft, borderRadius: '9px', color: COLORS.accent }}>{notice}</p>}
       {loading ? <p>Loading SnackScout data…</p>
