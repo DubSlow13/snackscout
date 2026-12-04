@@ -43,6 +43,7 @@ Run these files in the Supabase **SQL Editor**, in order:
 2. `db/02_seed.sql` — demo products, stores, users, reports
 3. `db/03_spec3.sql` — Level 3 migration (store ratings, sessions,
    passwords, product images, normalized verification statuses)
+4. `db/04_catalog.sql` — reproducible expanded demo products, reports, and verification examples
 
 ## Authentication
 

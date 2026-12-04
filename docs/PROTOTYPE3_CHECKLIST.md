@@ -38,7 +38,7 @@ proof that the live database migration and all interactions have passed.
 | Compare filters | In-stock filter, high/low price, near/far distance; fallback location identified |
 | Compare store information | Star rating, reported availability, age/date, verification badge, history |
 | Log In → Saved Products | General and store-specific favorites persist on reload |
-| Restock Alert Settings | Restock and price-change preferences persist; no notifications delivered |
+| Restock Alert Settings | Restock and price-change preferences persist; new matching report changes appear in the in-app inbox (Saved Products) |
 | Report Product → Confirmation | Valid report creates a new record without overwriting earlier reports |
 | Employee: Casey | Can verify reports for approved SnackStop Campus store only |
 | Employee: Taylor | Can verify approved Downtown / South Chico stores only |
@@ -71,5 +71,6 @@ Its favorite and session cleanup does not remove the report.
 - Keep `README.md`, `api/openapi.yaml`, `docs/DEPLOYMENT.md`,
   the SQL scripts, and `SnackScout_Page_Screenshots.pdf` with the
   submission. Recheck screenshots against the final deployed UI.
-- Actual notification delivery and employee self-provisioning are
-  intentionally not implemented; see `README.md` known gaps.
+- Email, SMS, and push notifications and employee self-provisioning are
+  intentionally not implemented; in-app event notifications are derived from
+  the preserved report history. See `README.md` known gaps.

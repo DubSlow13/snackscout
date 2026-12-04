@@ -2,8 +2,8 @@
 
 Before deploying, make sure the Supabase project is **unpaused** (free
 projects pause after ~7 days idle — restore from the dashboard) and has
-all three SQL files applied in order: `db/01_schema.sql`,
-`db/02_seed.sql`, `db/03_spec3.sql`.
+all four SQL files applied in order: `db/01_schema.sql`,
+`db/02_seed.sql`, `db/03_spec3.sql`, `db/04_catalog.sql`.
 
 Target architecture for the public deployment:
 

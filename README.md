@@ -100,8 +100,9 @@ The API runs both locally (`npm run dev`) and as an AWS Lambda function
 
 ### Known gaps
 
-- Notifications are preferences only — restock/price-change alerts are
-  stored per account but nothing delivers them yet.
+- In-app notifications appear in Saved Products when new community reports
+  indicate a restock or price change after a saved alert preference is enabled.
+  Read state is stored in this browser; email, SMS, and push delivery are not implemented.
 - Product images are illustrative placeholders
   (`client/public/products/*.svg`), not real product photography.
 - Distance sorting uses the browser's geolocation when allowed, otherwise
