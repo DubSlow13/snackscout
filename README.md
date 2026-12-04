@@ -86,8 +86,13 @@ API routes are documented in [`api/openapi.yaml`](api/openapi.yaml).
 
 ## Prototype 3 — deployment
 
-**Live app:** _pending AWS Amplify deployment — see
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for step-by-step instructions._
+**Live app:** https://main.d39hdrwy67cf5f.amplifyapp.com
+
+The React frontend is hosted on AWS Amplify; its API calls go to an
+independently running AWS Lambda + API Gateway backend
+(`https://nc6u169mg9.execute-api.us-east-2.amazonaws.com`), which talks to
+the live Supabase database. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+for how it's wired and how to redeploy.
 
 The API runs both locally (`npm run dev`) and as an AWS Lambda function
 (`api/serverless.yml`, `serverless-http` adapter). The frontend build reads
